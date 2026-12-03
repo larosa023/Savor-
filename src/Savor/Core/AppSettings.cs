@@ -146,6 +146,8 @@ public sealed class AppSettings
     public bool CaptureCursor { get; set; } = true;
     /// <summary>Notify when the capture keeps dropping frames (clips would look choppy).</summary>
     public bool WarnDroppedFrames { get; set; } = true;
+    /// <summary>GPU guard: restart the capture (and say so) if it uses far more GPU than normal.</summary>
+    public bool GpuGuard { get; set; } = true;
     /// <summary>Captures → Storage → Clean up: captures older than this many days.</summary>
     public int CleanupDays { get; set; } = 30;
     /// <summary>Captures page order: newest, oldest, largest, smallest, name, namedesc, game.</summary>

@@ -244,6 +244,7 @@ public partial class MainWindow : Window
             _settings.Save();
         }
         _engine.AudioSyncCorrection = _settings.AudioSyncCorrection;
+        _engine.GpuGuardEnabled = _settings.GpuGuard;
         try { await PrepareScaleAsync(); } catch { _engine.GpuScale = false; }
         bool gfx = await Ffmpeg.HasGraphicsCaptureAsync();
         CaptureMethodRow.Visibility = gfx ? Visibility.Visible : Visibility.Collapsed;
@@ -2802,6 +2803,7 @@ public partial class MainWindow : Window
             PopulateEncoderCombo();
             CursorToggle.IsChecked = _settings.CaptureCursor;
             DropWarnToggle.IsChecked = _settings.WarnDroppedFrames;
+            GpuGuardToggle.IsChecked = _settings.GpuGuard;
 
             ReplaySlider.Value = _settings.ReplaySeconds;
             ReplayValue.Text = FormatShort(_settings.ReplaySeconds);
@@ -2944,6 +2946,14 @@ public partial class MainWindow : Window
             _captureDirty = true;
             if (SettingsPage.Visibility != Visibility.Visible) _ = ApplyCaptureChangesAsync();
         }
+    }
+
+    void GpuGuard_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingUi) return;
+        _settings.GpuGuard = GpuGuardToggle.IsChecked == true;
+        _engine.GpuGuardEnabled = _settings.GpuGuard;
+        _settings.Save();
     }
 
     void DropWarn_Changed(object sender, RoutedEventArgs e)
@@ -3302,7 +3312,7 @@ public partial class MainWindow : Window
              $"separate tracks {(_settings.SeparateAudioTracks ? "on" : "off")} · app tracks {_settings.AppTracks.Count}" +
              (_engine.TrackNames.Count > 0 ? $" · tracks now: {string.Join(", ", _engine.TrackNames)}" : ""));
         Line($"Dropped frames: {_engine.RecentFreezes} short freeze(s) in the last 30 s (warning at {CaptureEngine.FreezeWarnThreshold}, warnings {(_settings.WarnDroppedFrames ? "on" : "off")})");
-        Line($"Capture GPU use (last 30 s): {_engine.GpuUse} (restarts itself at {CaptureEngine.GpuRunawayPercent:0}%)");
+        Line($"Capture GPU use (last 30 s): {_engine.GpuUse} ({(_settings.GpuGuard ? $"guard restarts at {CaptureEngine.GpuRunawayPercent:0}%" : "guard off")})");
         Line($"Capture GPU priority: {_engine.GpuPriority}{(_engine.GpuPriority == "high" ? " (run Savor as administrator for realtime)" : "")}");
         Line($"Replay buffer: {(_engine.BufferActive ? "on" : "off")} ({_settings.ReplaySeconds} s) · recording {(_engine.Recording ? "yes" : "no")} · " +
              $"capture running {(_engine.IsRunning ? "yes" : "no")}");

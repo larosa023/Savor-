@@ -832,6 +832,14 @@
                                         <TextBlock x:Name="DropWarnText" Text="Savor checks each part of the replay buffer as it's written and tells you if capture starts missing frames, before you save a choppy clip." Style="{StaticResource RowDesc}"/>
                                     </StackPanel>
                                 </DockPanel>
+                                <Border Style="{StaticResource Divider}"/>
+                                <DockPanel>
+                                    <CheckBox x:Name="GpuGuardToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="GpuGuard_Changed"/>
+                                    <StackPanel>
+                                        <TextBlock Text="GPU guard" Style="{StaticResource RowTitle}"/>
+                                        <TextBlock Text="If capture uses far more of the GPU than normal (70% or more for 30 seconds), Savor restarts it and lets you know. Turn off if your PC normally runs this high and you don't want the restarts or notifications." Style="{StaticResource RowDesc}"/>
+                                    </StackPanel>
+                                </DockPanel>
                             </StackPanel>
                         </Border>
 

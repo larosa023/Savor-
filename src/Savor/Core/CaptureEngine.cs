@@ -1007,6 +1007,9 @@ public sealed class CaptureEngine : IDisposable
         }
     }
 
+    /// <summary>Off: GPU use is still measured (for diagnostics) but the capture is never restarted or reported.</summary>
+    public bool GpuGuardEnabled { get; set; } = true;
+
     /// <summary>Raised when the GPU guard restarted the capture; the argument describes what it saw.</summary>
     public event Action<string>? GpuRunaway;
 
@@ -1037,7 +1040,8 @@ public sealed class CaptureEngine : IDisposable
             if (runaway != null) _gpuSamples.Clear();
         }
         if (runaway == null) return;
-        AddLog($"GPU guard: capture used {runaway} for 30 s");
+        AddLog($"GPU guard: capture used {runaway} for 30 s{(GpuGuardEnabled ? "" : " (guard off: no action)")}");
+        if (!GpuGuardEnabled) return;
         _gpuRestarts.RemoveAll(t => DateTime.UtcNow - t > TimeSpan.FromHours(1));
         if (_gpuRestarts.Count >= 2)
         {
