@@ -1,5 +1,8 @@
 # What's new in Savor
 
+## 0.9.24 · Dec 7, 2026
+- Fixed: the GPU guard could restart capture over a bogus reading (for example "3D 7682624688834%"). Windows occasionally reports an impossible value for a GPU engine; Savor now ignores any reading over 100% and judges by the typical (median) use over 30 seconds, so a single odd sample can't trigger a restart.
+
 ## 0.9.23 · Dec 3, 2026
 - New: GPU guard switch in Settings → Capture. Turn it off if your PC normally runs capture this high and you don't want the automatic restarts or the "Capture is using a lot of GPU" notification. GPU use still shows in Copy diagnostics either way.
 

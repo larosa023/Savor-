@@ -67,7 +67,9 @@ public sealed class GpuUsage : IDisposable
                     for (int i = 0; i < count; i++)
                     {
                         var it = Marshal.PtrToStructure<Item>(buf + i * itemSize);
-                        if (it.Status != 0) continue;
+                        // one engine can't be more than 100% busy: anything else is a bad reading (Windows returns
+                        // garbage now and then, e.g. when an engine reappears), so skip it rather than trust it
+                        if (it.Status != 0 || double.IsNaN(it.Value) || it.Value < 0 || it.Value > 100.5) continue;
                         var name = Marshal.PtrToStringUni(it.Name) ?? "";
                         int k = name.IndexOf("engtype_", StringComparison.OrdinalIgnoreCase);
                         var type = k >= 0 ? name[(k + 8)..] : "Other";
@@ -76,6 +78,7 @@ public sealed class GpuUsage : IDisposable
                 }
                 finally { Marshal.FreeHGlobal(buf); }
             }
+            foreach (var k in result.Keys.ToList()) result[k] = Math.Min(100, result[k]); // shown like Task Manager: at most 100%
             return result;
         }
         catch { return null; }

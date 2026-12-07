@@ -1013,12 +1013,16 @@ public sealed class CaptureEngine : IDisposable
     /// <summary>Raised when the GPU guard restarted the capture; the argument describes what it saw.</summary>
     public event Action<string>? GpuRunaway;
 
+    /// <summary>Typical use per engine over the window: the median, so a single odd sample can't move it.</summary>
     Dictionary<string, double> Average()
     {
-        var avg = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (_, use) in _gpuSamples)
-            foreach (var (k, v) in use) avg[k] = (avg.TryGetValue(k, out var a) ? a : 0) + v / _gpuSamples.Count;
-        return avg;
+        var typical = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        foreach (var k in _gpuSamples.SelectMany(s => s.use.Keys).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
+        {
+            var v = _gpuSamples.Select(s => s.use.TryGetValue(k, out var x) ? x : 0).OrderBy(x => x).ToList();
+            typical[k] = v.Count % 2 == 1 ? v[v.Count / 2] : (v[v.Count / 2 - 1] + v[v.Count / 2]) / 2;
+        }
+        return typical;
     }
 
     void CheckGpu()
