@@ -1,5 +1,8 @@
 # What's new in Savor
 
+## 0.9.25 · Dec 21, 2026
+- New: themes. Settings → Appearance → Theme: Ember (the original), Midnight, Ocean, Forest, Violet, Rose, Graphite and OLED black. Themes only change colours: they switch instantly, nothing runs in the background, and capture and performance are exactly the same. Recording red, buffer green and the level meter keep their colours in every theme.
+
 ## 0.9.24 · Dec 7, 2026
 - Fixed: the GPU guard could restart capture over a bogus reading (for example "3D 7682624688834%"). Windows occasionally reports an impossible value for a GPU engine; Savor now ignores any reading over 100% and judges by the typical (median) use over 30 seconds, so a single odd sample can't trigger a restart.
 

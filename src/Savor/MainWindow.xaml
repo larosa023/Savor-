@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:Savor"
         Title="Savor" Width="1240" Height="780" MinWidth="980" MinHeight="640"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
         FontFamily="{StaticResource UiFont}" FontSize="13"
         Icon="Assets/savor.ico"
         TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
@@ -55,7 +55,7 @@
         </LinearGradientBrush>
 
         <Style x:Key="NavTab" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -69,11 +69,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface3Brush}"/>
-                                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Surface3Brush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -89,8 +89,8 @@
 
         <!-- clip card -->
         <DataTemplate x:Key="ClipTemplate">
-            <Border x:Name="Card" Width="232" Margin="0,0,14,14" CornerRadius="12" Background="{StaticResource SurfaceBrush}"
-                    BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Cursor="Hand"
+            <Border x:Name="Card" Width="232" Margin="0,0,14,14" CornerRadius="12" Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Cursor="Hand"
                     Tag="{Binding}" PreviewMouseLeftButtonDown="Card_MouseDown" MouseMove="Card_MouseMove"
                     MouseLeftButtonUp="ClipCard_Click" MouseEnter="Card_MouseEnter" MouseLeave="Card_MouseLeave">
                 <Border.ContextMenu>
@@ -108,9 +108,9 @@
                 </Border.ContextMenu>
                 <StackPanel>
                     <Grid Height="130" Margin="6,6,6,0">
-                        <Border CornerRadius="8" Background="{StaticResource Surface2Brush}"/>
+                        <Border CornerRadius="8" Background="{DynamicResource Surface2Brush}"/>
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE714;" FontSize="22"
-                                   Foreground="{StaticResource FaintBrush}" HorizontalAlignment="Center"/>
+                                   Foreground="{DynamicResource FaintBrush}" HorizontalAlignment="Center"/>
                         <Border CornerRadius="8">
                             <Border.Background>
                                 <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill"/>
@@ -123,7 +123,7 @@
                             </Border.Background>
                         </Border>
                         <!-- selected (Ctrl / Shift + click) -->
-                        <Border x:Name="SelectBadge" Width="22" Height="22" CornerRadius="11" Background="{StaticResource AccentBrush}"
+                        <Border x:Name="SelectBadge" Width="22" Height="22" CornerRadius="11" Background="{DynamicResource AccentBrush}"
                                 HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Visibility="Collapsed">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE73E;" FontSize="11" Foreground="White" HorizontalAlignment="Center"/>
                         </Border>
@@ -143,7 +143,7 @@
                                      Tag="{Binding}" IsVisibleChanged="RenameBox_VisibleChanged" PreviewKeyDown="RenameBox_KeyDown"
                                      LostKeyboardFocus="RenameBox_LostFocus" MouseLeftButtonUp="RenameBox_MouseUp"/>
                         </Grid>
-                        <TextBlock Text="{Binding Meta}" Foreground="{StaticResource MutedBrush}" FontSize="11.5" Margin="0,3,0,0"/>
+                        <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource MutedBrush}" FontSize="11.5" Margin="0,3,0,0"/>
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -153,20 +153,20 @@
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
                     <Setter TargetName="SelectBadge" Property="Visibility" Value="Visible"/>
-                    <Setter TargetName="Card" Property="Background" Value="#1FFF7A45"/>
+                    <Setter TargetName="Card" Property="Background" Value="{DynamicResource AccentTintBrush}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsRenaming}" Value="True">
                     <Setter TargetName="NameText" Property="Visibility" Value="Hidden"/>
                     <Setter TargetName="NameBox" Property="Visibility" Value="Visible"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsRecording}" Value="True">
-                    <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+                    <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
                 </DataTrigger>
                 <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
-                    <Setter TargetName="Card" Property="BorderBrush" Value="#55FF7A45"/>
+                    <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentEdgeBrush}"/>
                 </Trigger>
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                    <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                    <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -174,7 +174,7 @@
         <!-- settings row helpers -->
         <Style x:Key="RowTitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="13.5"/>
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         </Style>
         <Style x:Key="RowDesc" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
             <Setter Property="FontSize" Value="12"/>
@@ -182,7 +182,7 @@
         </Style>
         <Style x:Key="Divider" TargetType="Border">
             <Setter Property="Height" Value="1"/>
-            <Setter Property="Background" Value="{StaticResource LineBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource LineBrush}"/>
             <Setter Property="Margin" Value="0,14"/>
         </Style>
         <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource Eyebrow}">
@@ -206,12 +206,12 @@
             <Grid Grid.Row="0" Margin="20,0,8,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Grid Width="22" Height="22" Margin="0,0,10,0">
-                        <Ellipse Fill="{StaticResource AccentBrush}"/>
-                        <Ellipse Width="9" Height="9" Fill="{StaticResource BgBrush}"/>
+                        <Ellipse Fill="{DynamicResource AccentBrush}"/>
+                        <Ellipse Width="9" Height="9" Fill="{DynamicResource BgBrush}"/>
                     </Grid>
                     <TextBlock Text="Savor" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold"
                                VerticalAlignment="Center"/>
-                    <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                    <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
                             CornerRadius="10" Padding="3" Margin="22,0,0,0" WindowChrome.IsHitTestVisibleInChrome="True">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton x:Name="StudioTab" Style="{StaticResource NavTab}" Content="Studio" IsChecked="True"
@@ -219,7 +219,7 @@
                             <RadioButton x:Name="CapturesTab" Style="{StaticResource NavTab}" Checked="Tab_Checked" Click="CapturesTab_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="Captures"/>
-                                    <TextBlock x:Name="ClipCount" Foreground="{StaticResource FaintBrush}" Margin="6,0,0,0"/>
+                                    <TextBlock x:Name="ClipCount" Foreground="{DynamicResource FaintBrush}" Margin="6,0,0,0"/>
                                 </StackPanel>
                             </RadioButton>
                         </StackPanel>
@@ -246,7 +246,7 @@
                             WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="What's new">
                         <Grid>
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE81C;" FontSize="15"/>
-                            <Ellipse x:Name="WhatsNewDot" Width="7" Height="7" Fill="{StaticResource AccentBrush}"
+                            <Ellipse x:Name="WhatsNewDot" Width="7" Height="7" Fill="{DynamicResource AccentBrush}"
                                      HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-4,0" Visibility="Collapsed"/>
                         </Grid>
                     </Button>
@@ -274,7 +274,7 @@
                     MouseLeftButtonDown="WhatsNewScrim_Click"/>
             <Border x:Name="WhatsNewPanel" Grid.Row="1" Width="400" HorizontalAlignment="Right" VerticalAlignment="Top"
                     Margin="0,0,20,20" Panel.ZIndex="20" Visibility="Collapsed" CornerRadius="14"
-                    Background="{StaticResource Surface2Brush}" BorderBrush="#33353B" BorderThickness="1">
+                    Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource EdgeBrush}" BorderThickness="1">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.5" Color="Black"/>
                 </Border.Effect>
@@ -285,7 +285,7 @@
                         </Button>
                         <StackPanel>
                             <TextBlock Text="What's new" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="WhatsNewSub" Foreground="{StaticResource FaintBrush}" FontSize="11.5" Margin="0,2,0,0"/>
+                            <TextBlock x:Name="WhatsNewSub" Foreground="{DynamicResource FaintBrush}" FontSize="11.5" Margin="0,2,0,0"/>
                         </StackPanel>
                     </DockPanel>
                     <ScrollViewer local:SmoothScroll.Enabled="True" x:Name="WhatsNewScroll" VerticalScrollBarVisibility="Auto" MaxHeight="520" Margin="0,0,4,12">
@@ -328,7 +328,7 @@
                     </Grid.RowDefinitions>
 
                     <!-- preview -->
-                    <Border x:Name="PreviewFrame" CornerRadius="14" Background="#08090A" BorderBrush="{StaticResource LineBrush}"
+                    <Border x:Name="PreviewFrame" CornerRadius="14" Background="#08090A" BorderBrush="{DynamicResource LineBrush}"
                             BorderThickness="1">
                         <Grid>
                             <Border CornerRadius="13" Margin="0">
@@ -339,16 +339,16 @@
 
                             <StackPanel x:Name="PreviewPlaceholder" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" FontSize="30" HorizontalAlignment="Center"
-                                           Foreground="{StaticResource FaintBrush}"/>
+                                           Foreground="{DynamicResource FaintBrush}"/>
                                 <TextBlock x:Name="PreviewPlaceholderText" Text="Starting preview…" HorizontalAlignment="Center"
-                                           Margin="0,12,0,0" Foreground="{StaticResource MutedBrush}"/>
+                                           Margin="0,12,0,0" Foreground="{DynamicResource MutedBrush}"/>
                             </StackPanel>
 
                             <!-- overlays -->
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12">
-                                <Border Style="{StaticResource Chip}" Background="#B30E0F11" Padding="9,4">
+                                <Border Style="{StaticResource Chip}" Background="{DynamicResource ScrimBrush}" Padding="9,4">
                                     <StackPanel Orientation="Horizontal">
-                                        <Ellipse x:Name="PreviewLiveDot" Width="6" Height="6" Fill="{StaticResource FaintBrush}" Margin="0,0,7,0"/>
+                                        <Ellipse x:Name="PreviewLiveDot" Width="6" Height="6" Fill="{DynamicResource FaintBrush}" Margin="0,0,7,0"/>
                                         <TextBlock x:Name="PreviewLabel" Text="Preview" FontSize="11.5" FontWeight="SemiBold"/>
                                     </StackPanel>
                                 </Border>
@@ -362,9 +362,9 @@
                                 </Border>
                             </StackPanel>
                             <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" Style="{StaticResource GhostButton}"
-                                    Background="#B30E0F11" Padding="9,6" Click="TogglePreview_Click" ToolTip="Show / hide preview">
+                                    Background="{DynamicResource ScrimBrush}" Padding="9,6" Click="TogglePreview_Click" ToolTip="Show / hide preview">
                                 <TextBlock x:Name="PreviewEyeIcon" Style="{StaticResource Icon}" Text="&#xE7B3;" FontSize="13"
-                                           Foreground="{StaticResource TextBrush}"/>
+                                           Foreground="{DynamicResource TextBrush}"/>
                             </Button>
                         </Grid>
                     </Border>
@@ -373,7 +373,7 @@
                     <Border Grid.Row="2" Style="{StaticResource Card}" Padding="18,14">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,10">
-                                <TextBlock DockPanel.Dock="Right" x:Name="MixerNote" Foreground="{StaticResource FaintBrush}" FontSize="11.5"
+                                <TextBlock DockPanel.Dock="Right" x:Name="MixerNote" Foreground="{DynamicResource FaintBrush}" FontSize="11.5"
                                            VerticalAlignment="Center"/>
                                 <TextBlock Text="Audio mixer" Style="{StaticResource Eyebrow}"/>
                             </DockPanel>
@@ -389,16 +389,16 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Desktop audio" FontWeight="SemiBold"/>
                                         <Border x:Name="DeskTrackChip" Style="{StaticResource Chip}" Margin="8,0,0,0" Padding="6,1" Visibility="Collapsed">
-                                            <TextBlock x:Name="DeskTrackChipText" FontSize="10" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"/>
+                                            <TextBlock x:Name="DeskTrackChipText" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock x:Name="DeskDevice" Foreground="{StaticResource FaintBrush}" FontSize="11"
+                                    <TextBlock x:Name="DeskDevice" Foreground="{DynamicResource FaintBrush}" FontSize="11"
                                                TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <Grid Height="8">
                                         <Border CornerRadius="3" Background="{StaticResource MeterBrush}"/>
-                                        <Border x:Name="DeskMask" CornerRadius="0,3,3,0" Background="#E61E1F23" RenderTransformOrigin="1,0.5">
+                                        <Border x:Name="DeskMask" CornerRadius="0,3,3,0" Background="{DynamicResource GlassBrush}" RenderTransformOrigin="1,0.5">
                                             <Border.RenderTransform><ScaleTransform x:Name="DeskMaskScale" ScaleX="1"/></Border.RenderTransform>
                                         </Border>
                                         <Border x:Name="DeskPeak" Width="2" Background="White" Opacity="0.85" HorizontalAlignment="Left">
@@ -409,7 +409,7 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                                     <TextBlock x:Name="DeskDb" Width="62" TextAlignment="Right" FontSize="12"
-                                               Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                                               Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                                     <Button x:Name="DeskMute" Style="{StaticResource GhostButton}" Padding="9,6" Margin="6,0,0,0"
                                             Click="DeskMute_Click" ToolTip="Mute desktop audio">
                                         <TextBlock x:Name="DeskMuteIcon" Style="{StaticResource Icon}" Text="&#xE767;" FontSize="14"/>
@@ -428,16 +428,16 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Microphone" FontWeight="SemiBold"/>
                                         <Border x:Name="MicTrackChip" Style="{StaticResource Chip}" Margin="8,0,0,0" Padding="6,1" Visibility="Collapsed">
-                                            <TextBlock x:Name="MicTrackChipText" FontSize="10" FontWeight="Bold" Foreground="{StaticResource MutedBrush}"/>
+                                            <TextBlock x:Name="MicTrackChipText" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedBrush}"/>
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock x:Name="MicDevice" Foreground="{StaticResource FaintBrush}" FontSize="11"
+                                    <TextBlock x:Name="MicDevice" Foreground="{DynamicResource FaintBrush}" FontSize="11"
                                                TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <Grid Height="8">
                                         <Border CornerRadius="3" Background="{StaticResource MeterBrush}"/>
-                                        <Border x:Name="MicMask" CornerRadius="0,3,3,0" Background="#E61E1F23" RenderTransformOrigin="1,0.5">
+                                        <Border x:Name="MicMask" CornerRadius="0,3,3,0" Background="{DynamicResource GlassBrush}" RenderTransformOrigin="1,0.5">
                                             <Border.RenderTransform><ScaleTransform x:Name="MicMaskScale" ScaleX="1"/></Border.RenderTransform>
                                         </Border>
                                         <Border x:Name="MicPeak" Width="2" Background="White" Opacity="0.85" HorizontalAlignment="Left">
@@ -448,7 +448,7 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                                     <TextBlock x:Name="MicDb" Width="62" TextAlignment="Right" FontSize="12"
-                                               Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                                               Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                                     <Button x:Name="MicMute" Style="{StaticResource GhostButton}" Padding="9,6" Margin="6,0,0,0"
                                             Click="MicMute_Click" ToolTip="Mute microphone">
                                         <TextBlock x:Name="MicMuteIcon" Style="{StaticResource Icon}" Text="&#xE720;" FontSize="14"/>
@@ -476,7 +476,7 @@
                                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                             <Grid Width="12" Height="12" Margin="0,0,9,0" VerticalAlignment="Center">
                                                 <Ellipse x:Name="BufferDotHalo" Fill="{StaticResource LiveBrush}" Opacity="0"/>
-                                                <Ellipse x:Name="BufferDot" Width="7" Height="7" Fill="{StaticResource FaintBrush}"/>
+                                                <Ellipse x:Name="BufferDot" Width="7" Height="7" Fill="{DynamicResource FaintBrush}"/>
                                             </Grid>
                                             <TextBlock x:Name="BufferStatus" Text="Off" FontFamily="{StaticResource DisplayFont}"
                                                        FontSize="20" FontWeight="SemiBold"/>
@@ -506,7 +506,7 @@
                                 <TextBlock Text="Recording" Style="{StaticResource Eyebrow}"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                     <Grid Width="12" Height="12" Margin="0,0,9,0" VerticalAlignment="Center">
-                                        <Ellipse x:Name="RecDot" Width="7" Height="7" Fill="{StaticResource FaintBrush}"/>
+                                        <Ellipse x:Name="RecDot" Width="7" Height="7" Fill="{DynamicResource FaintBrush}"/>
                                     </Grid>
                                     <TextBlock x:Name="RecTimer" Text="00:00:00" FontFamily="{StaticResource DisplayFont}"
                                                FontSize="20" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
@@ -534,13 +534,13 @@
                                 <TextBlock Text="Sources" Style="{StaticResource Eyebrow}" Margin="0,0,0,12"/>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" Foreground="{StaticResource MutedBrush}" Margin="0,0,8,0"/>
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0"/>
                                     <TextBlock Text="Display" FontWeight="SemiBold"/>
                                 </StackPanel>
                                 <ComboBox x:Name="SourceDisplayCombo" MinWidth="0" SelectionChanged="Source_Changed"/>
                                 <DockPanel Margin="0,10,0,0">
                                     <CheckBox x:Name="SourceCursorToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Source_Changed"/>
-                                    <TextBlock Text="Show mouse cursor" Foreground="{StaticResource MutedBrush}" FontSize="12.5" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Show mouse cursor" Foreground="{DynamicResource MutedBrush}" FontSize="12.5" VerticalAlignment="Center"/>
                                 </DockPanel>
 
                                 <Border Style="{StaticResource Divider}"/>
@@ -548,17 +548,17 @@
                                 <DockPanel Margin="0,0,0,6">
                                     <CheckBox x:Name="SourceDesktopToggle" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="Source_Changed"/>
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE767;" Foreground="{StaticResource MutedBrush}" Margin="0,0,8,0"/>
+                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE767;" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0"/>
                                         <TextBlock Text="Desktop audio" FontWeight="SemiBold"/>
                                     </StackPanel>
                                 </DockPanel>
-                                <TextBlock x:Name="SourceDesktopDevice" Foreground="{StaticResource FaintBrush}" FontSize="11.5"
+                                <TextBlock x:Name="SourceDesktopDevice" Foreground="{DynamicResource FaintBrush}" FontSize="11.5"
                                            TextTrimming="CharacterEllipsis"/>
 
                                 <Border Style="{StaticResource Divider}"/>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE720;" Foreground="{StaticResource MutedBrush}" Margin="0,0,8,0"/>
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE720;" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0"/>
                                     <TextBlock Text="Microphone" FontWeight="SemiBold"/>
                                 </StackPanel>
                                 <ComboBox x:Name="SourceMicCombo" MinWidth="0" SelectionChanged="Source_Changed"/>
@@ -567,13 +567,13 @@
                                     <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="8,4" Content="Manage"
                                             Click="ManageApps_Click"/>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE8A9;" Foreground="{StaticResource MutedBrush}" Margin="0,0,8,0"/>
+                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE8A9;" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0"/>
                                         <TextBlock Text="App audio" FontWeight="SemiBold"/>
                                     </StackPanel>
                                 </DockPanel>
-                                <TextBlock x:Name="SourceAppsText" Foreground="{StaticResource FaintBrush}" FontSize="11.5"
+                                <TextBlock x:Name="SourceAppsText" Foreground="{DynamicResource FaintBrush}" FontSize="11.5"
                                            TextWrapping="Wrap" Margin="0,4,0,0"/>
-                                <TextBlock x:Name="SourceNote" Foreground="{StaticResource AccentBrush}" FontSize="11.5" Margin="0,10,0,0"
+                                <TextBlock x:Name="SourceNote" Foreground="{DynamicResource AccentBrush}" FontSize="11.5" Margin="0,10,0,0"
                                            TextWrapping="Wrap" Visibility="Collapsed"
                                            Text="Changes apply when the current recording stops."/>
                             </StackPanel>
@@ -583,11 +583,11 @@
 
                 <!-- status bar -->
                 <DockPanel Grid.Row="1" Grid.ColumnSpan="3" VerticalAlignment="Center">
-                    <TextBlock x:Name="StatusRight" DockPanel.Dock="Right" Foreground="{StaticResource FaintBrush}" FontSize="11.5"/>
+                    <TextBlock x:Name="StatusRight" DockPanel.Dock="Right" Foreground="{DynamicResource FaintBrush}" FontSize="11.5"/>
                     <StackPanel Orientation="Horizontal">
-                        <Ellipse x:Name="StatusDot" Width="6" Height="6" Fill="{StaticResource FaintBrush}" Margin="2,0,8,0"
+                        <Ellipse x:Name="StatusDot" Width="6" Height="6" Fill="{DynamicResource FaintBrush}" Margin="2,0,8,0"
                                  VerticalAlignment="Center"/>
-                        <TextBlock x:Name="CaptureInfo" Foreground="{StaticResource MutedBrush}" FontSize="11.5"
+                        <TextBlock x:Name="CaptureInfo" Foreground="{DynamicResource MutedBrush}" FontSize="11.5"
                                    Text="Detecting encoders…" VerticalAlignment="Center"/>
                     </StackPanel>
                 </DockPanel>
@@ -632,9 +632,9 @@
                     <Grid DockPanel.Dock="Right" Width="230" Margin="0,0,10,0" VerticalAlignment="Center">
                         <TextBox x:Name="SearchBox" TextChanged="Search_Changed" PreviewKeyDown="Search_KeyDown" Padding="0"/>
                         <TextBlock x:Name="SearchHint" Text="Search captures" IsHitTestVisible="False" Margin="12,0,0,0"
-                                   VerticalAlignment="Center" Foreground="{StaticResource FaintBrush}" FontSize="13"/>
+                                   VerticalAlignment="Center" Foreground="{DynamicResource FaintBrush}" FontSize="13"/>
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" FontSize="12" IsHitTestVisible="False"
-                                   HorizontalAlignment="Right" Margin="0,0,11,0" Foreground="{StaticResource FaintBrush}"/>
+                                   HorizontalAlignment="Right" Margin="0,0,11,0" Foreground="{DynamicResource FaintBrush}"/>
                     </Grid>
                     <TextBlock Text="Captures" FontFamily="{StaticResource DisplayFont}" FontSize="20"
                                FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -674,15 +674,15 @@
                     </ScrollViewer>
                     <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,40">
                         <TextBlock Style="{StaticResource Icon}" Text="&#xE8B2;" FontSize="28" HorizontalAlignment="Center"
-                                   Foreground="{StaticResource FaintBrush}"/>
+                                   Foreground="{DynamicResource FaintBrush}"/>
                         <TextBlock x:Name="EmptyTitle" Text="Nothing captured yet" HorizontalAlignment="Center" Margin="0,12,0,4" FontWeight="SemiBold"/>
                         <TextBlock x:Name="EmptyHint" Text="Turn on the replay buffer, then press Alt + F10 to save a clip."
-                                   HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="12.5"/>
+                                   HorizontalAlignment="Center" Foreground="{DynamicResource MutedBrush}" FontSize="12.5"/>
                     </StackPanel>
 
                     <!-- bulk actions for selected captures (Ctrl / Shift + click) -->
                     <Border x:Name="SelectionBar" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,18"
-                            Padding="8,6" CornerRadius="12" Background="#F21E1F23" BorderBrush="#33353B" BorderThickness="1"
+                            Padding="8,6" CornerRadius="12" Background="{DynamicResource GlassStrongBrush}" BorderBrush="{DynamicResource EdgeBrush}" BorderThickness="1"
                             Visibility="Collapsed">
                         <Border.Effect>
                             <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.45" Color="Black"/>
@@ -730,15 +730,15 @@
                     <StackPanel Margin="24,4,24,28" MaxWidth="760">
                         <DockPanel>
                             <Button Style="{StaticResource GhostButton}" Click="Back_Click" Padding="8,6" Margin="-8,0,8,0">
-                                <TextBlock Style="{StaticResource Icon}" Text="&#xE72B;" FontSize="14" Foreground="{StaticResource TextBrush}"/>
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE72B;" FontSize="14" Foreground="{DynamicResource TextBrush}"/>
                             </Button>
                             <TextBlock Text="Settings" FontFamily="{StaticResource DisplayFont}" FontSize="22"
                                        FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </DockPanel>
-                        <Border x:Name="ApplyNote" CornerRadius="8" Background="{StaticResource AccentSoftBrush}" Padding="12,8"
+                        <Border x:Name="ApplyNote" CornerRadius="8" Background="{DynamicResource AccentSoftBrush}" Padding="12,8"
                                 Margin="0,14,0,0" Visibility="Collapsed">
                             <TextBlock Text="Capture changes will apply when the current recording stops."
-                                       Foreground="{StaticResource AccentBrush}" FontSize="12.5"/>
+                                       Foreground="{DynamicResource AccentBrush}" FontSize="12.5"/>
                         </Border>
 
                         <!-- capture -->
@@ -1126,6 +1126,16 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- appearance -->
+                        <TextBlock Text="Appearance" Style="{StaticResource SectionTitle}"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="Theme" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Only changes colours: it has no effect on capture or performance." Style="{StaticResource RowDesc}"/>
+                                <WrapPanel x:Name="ThemePicker" Margin="0,12,0,0"/>
+                            </StackPanel>
+                        </Border>
+
                         <TextBlock Text="About" Style="{StaticResource SectionTitle}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
@@ -1154,7 +1164,7 @@
                             </StackPanel>
                         </Border>
                         <TextBlock x:Name="AboutText" Style="{StaticResource Muted}" FontSize="11.5" Margin="4,14,0,0"
-                                   Foreground="{StaticResource FaintBrush}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                   Foreground="{DynamicResource FaintBrush}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                     </StackPanel>
                 </ScrollViewer>
             </Grid>

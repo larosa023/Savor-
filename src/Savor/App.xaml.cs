@@ -53,6 +53,8 @@ public partial class App : Application
             if (e.Args[i].Equals("--edit", StringComparison.OrdinalIgnoreCase) && i + 1 < e.Args.Length) edit = e.Args[i + 1];
             else if (!e.Args[i].StartsWith("--") && System.IO.File.Exists(e.Args[i])) edit = e.Args[i];
         }
+        // colours first, so every window is built in the chosen theme
+        try { Savor.Core.Themes.Apply(Savor.Core.Themes.Get(Savor.Core.AppSettings.Load().Theme)); } catch { }
         var window = new MainWindow(minimized, updated, edit);
         MainWindow = window;
         if (Environment.GetEnvironmentVariable("SAVOR_TIMING") is { Length: > 0 } timingFile)

@@ -862,7 +862,7 @@ public partial class MainWindow : Window
             grid.Children.Add(left);
 
             var maskScale = new ScaleTransform(1, 1);
-            var mask = new Border { CornerRadius = new CornerRadius(0, 3, 3, 0), Background = new SolidColorBrush(Color.FromArgb(0xE6, 0x1E, 0x1F, 0x23)),
+            var mask = new Border { CornerRadius = new CornerRadius(0, 3, 3, 0), Background = (Brush)FindResource("GlassBrush"),
                                     RenderTransformOrigin = new Point(1, 0.5), RenderTransform = maskScale };
             var peakX = new TranslateTransform();
             var peak = new Border { Width = 2, Background = Brushes.White, Opacity = 0.85, HorizontalAlignment = HorizontalAlignment.Left, RenderTransform = peakX };
@@ -2406,6 +2406,20 @@ public partial class MainWindow : Window
         }
         try
         {
+            // themes: each one recolours the window straight away, then back to the saved one
+            var themeResults = new List<string>();
+            foreach (var t in Themes.All)
+            {
+                Themes.Apply(t);
+                UpdateLayout();
+                var want = Themes.Colors(t)["Bg"];
+                var got = (Background as SolidColorBrush)?.Color;
+                var accent = ((SolidColorBrush)FindResource("AccentBrush")).Color;
+                themeResults.Add($"{t.Id}:{(got == want && accent == Themes.Colors(t)["Accent"] ? "ok" : $"WRONG bg {got}")}");
+            }
+            Themes.Apply(Themes.Get(_settings.Theme));
+            File.AppendAllText(Path.Combine(AppSettings.LocalDataDir, "selftest.log"), $"themes: {string.Join(", ", themeResults)} (now {Themes.Get(_settings.Theme).Name})\n");
+
             // GPU counters, read for Windows' desktop compositor (it always draws with the GPU, even on this
             // GPU-less CI machine), while a window is being redrawn so it has work to do
             var dwm = Process.GetProcessesByName("dwm").FirstOrDefault();
@@ -2803,6 +2817,7 @@ public partial class MainWindow : Window
             PopulateEncoderCombo();
             CursorToggle.IsChecked = _settings.CaptureCursor;
             DropWarnToggle.IsChecked = _settings.WarnDroppedFrames;
+            BuildThemePicker();
             GpuGuardToggle.IsChecked = _settings.GpuGuard;
 
             ReplaySlider.Value = _settings.ReplaySeconds;
@@ -2946,6 +2961,52 @@ public partial class MainWindow : Window
             _captureDirty = true;
             if (SettingsPage.Visibility != Visibility.Visible) _ = ApplyCaptureChangesAsync();
         }
+    }
+
+    // ----- themes -----
+
+    /// <summary>One small preview tile per theme: its background, a panel, and its accent.</summary>
+    void BuildThemePicker()
+    {
+        ThemePicker.Children.Clear();
+        var current = Themes.Get(_settings.Theme);
+        foreach (var t in Themes.All)
+        {
+            var c = Themes.Colors(t);
+            Brush B(string k) { var b = new SolidColorBrush(c[k]); b.Freeze(); return b; }
+            bool on = t.Id == current.Id;
+            var swatch = new Grid { Width = 112, Height = 62 };
+            swatch.Children.Add(new Border { Background = B("Bg"), CornerRadius = new CornerRadius(7) });
+            var panel = new Border { Background = B("Surface2"), CornerRadius = new CornerRadius(5), Margin = new Thickness(10, 10, 10, 10),
+                                     BorderBrush = B("Edge"), BorderThickness = new Thickness(1) };
+            var lines = new StackPanel { Margin = new Thickness(8, 8, 8, 0) };
+            lines.Children.Add(new Border { Height = 4, Width = 46, CornerRadius = new CornerRadius(2), Background = B("Text"), HorizontalAlignment = HorizontalAlignment.Left });
+            lines.Children.Add(new Border { Height = 4, Width = 30, CornerRadius = new CornerRadius(2), Background = B("Muted"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 5, 0, 0) });
+            panel.Child = lines;
+            swatch.Children.Add(panel);
+            swatch.Children.Add(new Border { Width = 18, Height = 10, CornerRadius = new CornerRadius(5), Background = B("Accent"),
+                                             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 18, 18) });
+            var tile = new StackPanel();
+            tile.Children.Add(new Border { Child = swatch, CornerRadius = new CornerRadius(9), Padding = new Thickness(2), BorderThickness = new Thickness(2),
+                                           BorderBrush = on ? (Brush)FindResource("AccentBrush") : Brushes.Transparent });
+            var name = new TextBlock { Text = t.Name, FontSize = 12, Margin = new Thickness(2, 6, 0, 0) };
+            name.SetResourceReference(TextBlock.ForegroundProperty, on ? "TextBrush" : "MutedBrush");
+            tile.Children.Add(name);
+            var button = new Button { Content = tile, Style = (Style)FindResource("GhostButton"), Padding = new Thickness(4), Margin = new Thickness(0, 0, 8, 8),
+                                      ToolTip = t.Name, Cursor = Cursors.Hand };
+            var id = t.Id;
+            button.Click += (_, _) => PickTheme(id);
+            ThemePicker.Children.Add(button);
+        }
+    }
+
+    void PickTheme(string id)
+    {
+        if (_settings.Theme == id) return;
+        _settings.Theme = id;
+        _settings.Save();
+        Themes.Apply(Themes.Get(id));
+        BuildThemePicker(); // move the selection outline
     }
 
     void GpuGuard_Changed(object sender, RoutedEventArgs e)

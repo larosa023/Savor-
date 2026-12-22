@@ -113,7 +113,7 @@ jobs:
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           # pre-configure an app audio track so the mixer row shows in the screenshot
           New-Item -ItemType Directory -Force "$env:APPDATA\Savor" | Out-Null
-          '{"SeparateAudioTracks":true,"AppTracks":[{"Exe":"explorer.exe","Name":"Windows Explorer","Volume":1.0}]}' | Out-File "$env:APPDATA\Savor\settings.json" -Encoding utf8
+          '{"SeparateAudioTracks":true,"Theme":"midnight","AppTracks":[{"Exe":"explorer.exe","Name":"Windows Explorer","Volume":1.0}]}' | Out-File "$env:APPDATA\Savor\settings.json" -Encoding utf8
           $env:SAVOR_SELFTEST_AUDIO = "1"
           $p = Start-Process publish/Savor.exe -PassThru
           Start-Sleep 40

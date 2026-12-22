@@ -5,11 +5,11 @@
              Focusable="True" FocusVisualStyle="{x:Null}" Background="Transparent">
     <UserControl.Resources>
         <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="Padding" Value="9,7"/>
         </Style>
         <Style x:Key="Seg" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -18,17 +18,17 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Border x:Name="Bd" CornerRadius="7" Padding="10,6" Background="Transparent" Margin="0,0,4,4"
-                                BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+                                BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
                             <ContentPresenter HorizontalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentSoftBrush}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
-                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -36,7 +36,7 @@
             </Setter>
         </Style>
         <Style x:Key="SegToggle" TargetType="ToggleButton">
-            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -45,17 +45,17 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
                         <Border x:Name="Bd" CornerRadius="7" Padding="10,6" Background="Transparent" Margin="0,0,4,4"
-                                BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+                                BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
                             <ContentPresenter HorizontalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentSoftBrush}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
-                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -79,7 +79,7 @@
         <!-- header -->
         <DockPanel Grid.ColumnSpan="3" Margin="0,4,0,12">
             <Button Style="{StaticResource GhostButton}" Click="Back_Click" Padding="8,6" Margin="-8,0,6,0" ToolTip="Back to captures (Esc)">
-                <TextBlock Style="{StaticResource Icon}" Text="&#xE72B;" FontSize="14" Foreground="{StaticResource TextBrush}"/>
+                <TextBlock Style="{StaticResource Icon}" Text="&#xE72B;" FontSize="14" Foreground="{DynamicResource TextBrush}"/>
             </Button>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button Style="{StaticResource GhostButton}" Click="OpenExternal_Click" ToolTip="Open in your default player">
@@ -101,15 +101,15 @@
                              FontWeight="SemiBold" Margin="-6,-3,0,-3" MinWidth="120" MaxWidth="560"
                              ToolTip="Click to rename" PreviewKeyDown="Title_KeyDown" LostKeyboardFocus="Title_LostFocus"/>
                     <TextBlock x:Name="TitlePencil" Style="{StaticResource Icon}" Text="&#xE70F;" FontSize="12" Margin="6,0,0,0"
-                               Foreground="{StaticResource FaintBrush}" Cursor="Hand" ToolTip="Rename"
+                               Foreground="{DynamicResource FaintBrush}" Cursor="Hand" ToolTip="Rename"
                                MouseLeftButtonUp="TitlePencil_Click"/>
                 </StackPanel>
-                <TextBlock x:Name="MetaText" Foreground="{StaticResource FaintBrush}" FontSize="11.5" Margin="0,1,0,0"/>
+                <TextBlock x:Name="MetaText" Foreground="{DynamicResource FaintBrush}" FontSize="11.5" Margin="0,1,0,0"/>
             </StackPanel>
         </DockPanel>
 
         <!-- ============ player ============ -->
-        <Border Grid.Row="1" CornerRadius="14" Background="#050506" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+        <Border Grid.Row="1" CornerRadius="14" Background="#050506" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
                 ClipToBounds="True">
             <Grid x:Name="Stage" SizeChanged="Stage_SizeChanged" Background="Transparent" MouseLeftButtonDown="Stage_Click">
                 <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Close" ScrubbingEnabled="True"
@@ -124,14 +124,14 @@
                 <Canvas x:Name="CropLayer" Visibility="Collapsed" Background="Transparent"
                         MouseLeftButtonDown="Crop_MouseDown" MouseMove="Crop_MouseMove" MouseLeftButtonUp="Crop_MouseUp">
                     <Path x:Name="CropShade" Fill="#B3000000" IsHitTestVisible="False"/>
-                    <Rectangle x:Name="CropBox" Stroke="{StaticResource AccentBrush}" StrokeThickness="2" IsHitTestVisible="False"/>
+                    <Rectangle x:Name="CropBox" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" IsHitTestVisible="False"/>
                     <Rectangle x:Name="CropThirdsV" Stroke="#55FFFFFF" StrokeThickness="1" IsHitTestVisible="False"/>
                     <Rectangle x:Name="CropThirdsH" Stroke="#55FFFFFF" StrokeThickness="1" IsHitTestVisible="False"/>
-                    <Rectangle x:Name="HandleTL" Width="12" Height="12" Fill="{StaticResource AccentBrush}" IsHitTestVisible="False" RadiusX="2" RadiusY="2"/>
-                    <Rectangle x:Name="HandleTR" Width="12" Height="12" Fill="{StaticResource AccentBrush}" IsHitTestVisible="False" RadiusX="2" RadiusY="2"/>
-                    <Rectangle x:Name="HandleBL" Width="12" Height="12" Fill="{StaticResource AccentBrush}" IsHitTestVisible="False" RadiusX="2" RadiusY="2"/>
-                    <Rectangle x:Name="HandleBR" Width="12" Height="12" Fill="{StaticResource AccentBrush}" IsHitTestVisible="False" RadiusX="2" RadiusY="2"/>
-                    <Border x:Name="CropSizeChip" Style="{StaticResource Chip}" Background="#D90E0F11" IsHitTestVisible="False">
+                    <Rectangle x:Name="HandleTL" Width="12" Height="12" Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False" RadiusX="2" RadiusY="2"/>
+                    <Rectangle x:Name="HandleTR" Width="12" Height="12" Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False" RadiusX="2" RadiusY="2"/>
+                    <Rectangle x:Name="HandleBL" Width="12" Height="12" Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False" RadiusX="2" RadiusY="2"/>
+                    <Rectangle x:Name="HandleBR" Width="12" Height="12" Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False" RadiusX="2" RadiusY="2"/>
+                    <Border x:Name="CropSizeChip" Style="{StaticResource Chip}" Background="{DynamicResource ScrimStrongBrush}" IsHitTestVisible="False">
                         <TextBlock x:Name="CropSizeText" FontSize="11" FontWeight="SemiBold"/>
                     </Border>
                 </Canvas>
@@ -139,9 +139,9 @@
                 <StackPanel x:Name="PlayerMessage" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"
                             MaxWidth="420">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xE783;" FontSize="26" HorizontalAlignment="Center"
-                               Foreground="{StaticResource FaintBrush}"/>
+                               Foreground="{DynamicResource FaintBrush}"/>
                     <TextBlock x:Name="PlayerMessageText" TextAlignment="Center" TextWrapping="Wrap" Margin="0,10,0,0"
-                               Foreground="{StaticResource MutedBrush}"/>
+                               Foreground="{DynamicResource MutedBrush}"/>
                 </StackPanel>
 
                 <Border x:Name="BigPlay" Width="64" Height="64" CornerRadius="32" Background="#99000000"
@@ -158,13 +158,13 @@
             <Grid x:Name="Timeline" Height="44" Background="Transparent"
                   MouseLeftButtonDown="Timeline_MouseDown" MouseMove="Timeline_MouseMove" MouseLeftButtonUp="Timeline_MouseUp"
                   LostMouseCapture="Timeline_LostCapture" SizeChanged="Timeline_SizeChanged">
-                <Border CornerRadius="6" Background="{StaticResource Surface2Brush}" Height="28" VerticalAlignment="Center"
+                <Border CornerRadius="6" Background="{DynamicResource Surface2Brush}" Height="28" VerticalAlignment="Center"
                         Margin="18,0"/>
                 <!-- markers from the marker hotkey (drawn under the handles and playhead) -->
                 <Canvas x:Name="MarkerLayer" IsHitTestVisible="False"/>
                 <Canvas x:Name="TimelineCanvas" IsHitTestVisible="False" ClipToBounds="False">
-                    <Border x:Name="SelBand" Height="28" Canvas.Top="8" Width="100" Background="{StaticResource AccentSoftBrush}"
-                            BorderBrush="{StaticResource AccentBrush}" BorderThickness="0,2" RenderTransformOrigin="0,0">
+                    <Border x:Name="SelBand" Height="28" Canvas.Top="8" Width="100" Background="{DynamicResource AccentSoftBrush}"
+                            BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0,2" RenderTransformOrigin="0,0">
                         <Border.RenderTransform>
                             <TransformGroup>
                                 <ScaleTransform x:Name="SelScale"/>
@@ -173,18 +173,18 @@
                         </Border.RenderTransform>
                     </Border>
                     <Border x:Name="InHandle" Width="18" Height="38" Canvas.Top="3" CornerRadius="6,0,0,6"
-                            Background="{StaticResource AccentBrush}">
+                            Background="{DynamicResource AccentBrush}">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Rectangle Width="2" Height="14" Fill="#1A0E08" RadiusX="1" RadiusY="1" Margin="1,0"/>
-                            <Rectangle Width="2" Height="14" Fill="#1A0E08" RadiusX="1" RadiusY="1" Margin="1,0"/>
+                            <Rectangle Width="2" Height="14" Fill="{DynamicResource OnAccentBrush}" RadiusX="1" RadiusY="1" Margin="1,0"/>
+                            <Rectangle Width="2" Height="14" Fill="{DynamicResource OnAccentBrush}" RadiusX="1" RadiusY="1" Margin="1,0"/>
                         </StackPanel>
                         <Border.RenderTransform><TranslateTransform x:Name="InX"/></Border.RenderTransform>
                     </Border>
                     <Border x:Name="OutHandle" Width="18" Height="38" Canvas.Top="3" CornerRadius="0,6,6,0"
-                            Background="{StaticResource AccentBrush}">
+                            Background="{DynamicResource AccentBrush}">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <Rectangle Width="2" Height="14" Fill="#1A0E08" RadiusX="1" RadiusY="1" Margin="1,0"/>
-                            <Rectangle Width="2" Height="14" Fill="#1A0E08" RadiusX="1" RadiusY="1" Margin="1,0"/>
+                            <Rectangle Width="2" Height="14" Fill="{DynamicResource OnAccentBrush}" RadiusX="1" RadiusY="1" Margin="1,0"/>
+                            <Rectangle Width="2" Height="14" Fill="{DynamicResource OnAccentBrush}" RadiusX="1" RadiusY="1" Margin="1,0"/>
                         </StackPanel>
                         <Border.RenderTransform><TranslateTransform x:Name="OutX"/></Border.RenderTransform>
                     </Border>
@@ -200,7 +200,7 @@
             <DockPanel Margin="0,10,0,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Style="{StaticResource Icon}" x:Name="VolIcon" Text="&#xE767;" FontSize="13" Margin="0,0,8,0"
-                               Foreground="{StaticResource MutedBrush}" Cursor="Hand" MouseLeftButtonUp="VolIcon_Click"/>
+                               Foreground="{DynamicResource MutedBrush}" Cursor="Hand" MouseLeftButtonUp="VolIcon_Click"/>
                     <Slider x:Name="VolumeSlider" Width="96" Minimum="0" Maximum="1" Value="0.8" ValueChanged="Volume_Changed"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
@@ -216,7 +216,7 @@
                     </Button>
                     <TextBlock x:Name="TimeText" VerticalAlignment="Center" Margin="12,0,0,0" FontSize="12.5"
                                Typography.NumeralAlignment="Tabular" Text="0:00.0 / 0:00.0"/>
-                    <Border Width="1" Height="20" Background="{StaticResource LineBrush}" Margin="16,0"/>
+                    <Border Width="1" Height="20" Background="{DynamicResource LineBrush}" Margin="16,0"/>
                     <Button Style="{StaticResource ToolButton}" Click="SetIn_Click" ToolTip="Start the clip here (I)">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE8C6;" FontSize="12" Margin="0,0,6,0"/>
@@ -230,7 +230,7 @@
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource ToolButton}" Click="ResetTrim_Click" ToolTip="Use the whole clip">
-                        <TextBlock Text="Reset" FontSize="12" Foreground="{StaticResource MutedBrush}"/>
+                        <TextBlock Text="Reset" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
                     </Button>
                 </StackPanel>
             </DockPanel>
@@ -249,17 +249,17 @@
                                 <ColumnDefinition/>
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Text="Start" Foreground="{StaticResource FaintBrush}" FontSize="11"/>
+                                <TextBlock Text="Start" Foreground="{DynamicResource FaintBrush}" FontSize="11"/>
                                 <TextBlock x:Name="InText" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Text="0:00.0"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1">
-                                <TextBlock Text="End" Foreground="{StaticResource FaintBrush}" FontSize="11"/>
+                                <TextBlock Text="End" Foreground="{DynamicResource FaintBrush}" FontSize="11"/>
                                 <TextBlock x:Name="OutText" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Text="0:00.0"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="Length" Foreground="{StaticResource FaintBrush}" FontSize="11"/>
+                                <TextBlock Text="Length" Foreground="{DynamicResource FaintBrush}" FontSize="11"/>
                                 <TextBlock x:Name="LenText" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
-                                           Foreground="{StaticResource AccentBrush}" Text="0:00.0"/>
+                                           Foreground="{DynamicResource AccentBrush}" Text="0:00.0"/>
                             </StackPanel>
                         </Grid>
                         <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Margin="0,10,0,0"
@@ -288,11 +288,11 @@
                     <StackPanel>
                         <TextBlock Text="Audio" Style="{StaticResource Eyebrow}" Margin="0,0,0,10"/>
                         <StackPanel x:Name="ListenPanel" Visibility="Collapsed" Margin="0,0,0,12">
-                            <TextBlock Text="Listen to" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,6"/>
+                            <TextBlock Text="Listen to" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,6"/>
                             <WrapPanel x:Name="ListenTracks"/>
                             <TextBlock x:Name="ListenStatus" Style="{StaticResource Muted}" FontSize="11" Margin="0,2,0,0"/>
                         </StackPanel>
-                        <TextBlock x:Name="ExportAudioLabel" Text="When exporting" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                        <TextBlock x:Name="ExportAudioLabel" Text="When exporting" FontSize="12" Foreground="{DynamicResource MutedBrush}"
                                    Margin="0,0,0,6" Visibility="Collapsed"/>
                         <ComboBox x:Name="AudioCombo" MinWidth="0">
                             <ComboBoxItem Content="Keep all tracks" Tag="all" IsSelected="True"/>
@@ -319,7 +319,7 @@
                             <ComboBoxItem Content="Discord Nitro · under 500 MB" Tag="500"/>
                         </ComboBox>
                         <TextBlock x:Name="SizeNote" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
-                        <TextBlock Text="Speed" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,6"/>
+                        <TextBlock Text="Speed" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,6"/>
                         <WrapPanel x:Name="SpeedPanel">
                             <RadioButton Style="{StaticResource Seg}" GroupName="Speed" Content="0.25×" Tag="0.25" Checked="ExportOptions_Changed"/>
                             <RadioButton Style="{StaticResource Seg}" GroupName="Speed" Content="0.5×" Tag="0.5" Checked="ExportOptions_Changed"/>
@@ -330,7 +330,7 @@
                         <TextBlock x:Name="SpeedNote" Text="Speed is applied to the exported file (the preview plays at normal speed)."
                                    Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
                         <!-- audio sync fix for clips whose sound is early or late -->
-                        <TextBlock Text="Audio sync" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,6"/>
+                        <TextBlock Text="Audio sync" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,6"/>
                         <DockPanel Margin="0,0,0,4">
                             <Button DockPanel.Dock="Left" Style="{StaticResource GhostButton}" Padding="10,5" Click="AudioEarlier_Click"
                                     ToolTip="Sound earlier (10 ms, Shift = 50 ms) — use if the sound comes late">
@@ -365,8 +365,8 @@
                             </StackPanel>
                         </Button>
                         <Grid x:Name="ExportProgress" Height="4" Margin="0,10,0,0" Visibility="Collapsed">
-                            <Border CornerRadius="2" Background="{StaticResource Surface3Brush}"/>
-                            <Border x:Name="ExportBar" CornerRadius="2" Background="{StaticResource AccentBrush}" HorizontalAlignment="Left" Width="0"/>
+                            <Border CornerRadius="2" Background="{DynamicResource Surface3Brush}"/>
+                            <Border x:Name="ExportBar" CornerRadius="2" Background="{DynamicResource AccentBrush}" HorizontalAlignment="Left" Width="0"/>
                         </Grid>
                         <TextBlock x:Name="ExportStatus" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,8,0,0" Visibility="Collapsed"/>
                     </StackPanel>

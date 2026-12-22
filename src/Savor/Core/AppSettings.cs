@@ -152,6 +152,8 @@ public sealed class AppSettings
     public int CleanupDays { get; set; } = 30;
     /// <summary>Captures page order: newest, oldest, largest, smallest, name, namedesc, game.</summary>
     public string ClipSort { get; set; } = "newest";
+    /// <summary>Colour theme id (see Core/Themes.cs).</summary>
+    public string Theme { get; set; } = "ember";
 
     public int ReplaySeconds { get; set; } = 60;
     public bool StartBufferOnLaunch { get; set; } = true;
