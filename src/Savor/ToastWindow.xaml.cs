@@ -16,9 +16,12 @@ public partial class ToastWindow : Window
 
     readonly Action? _action;
 
-    ToastWindow(string title, string body, bool error, Action? onClick, string? actionText = null, Action? action = null)
+    readonly string? _icon;
+
+    ToastWindow(string title, string body, bool error, Action? onClick, string? actionText = null, Action? action = null, string? icon = null)
     {
         InitializeComponent();
+        _icon = error ? null : icon;
         _action = action;
         if (action != null && actionText != null)
         {
@@ -45,18 +48,64 @@ public partial class ToastWindow : Window
             Left = area.Right - ActualWidth;
             Top = area.Bottom - ActualHeight;
             BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(160)));
+            Anim.RiseIn(Card);
+            PlayIcon();
             _timer.Start();
         };
     }
 
+    /// <param name="icon">"saved" (a tick draws itself), "shot" (camera shutter), "marker" (a flag drops in), or null.</param>
     public static void Notify(string title, string body, bool error = false, Action? onClick = null,
-                              string? actionText = null, Action? action = null, bool skipIsle = false)
+                              string? actionText = null, Action? action = null, bool skipIsle = false, string? icon = null)
     {
         // With Isle running, Savor's notifications show on the island instead.
         if (!skipIsle && Core.IsleLink.Notify(title, body, error, onClick, actionText, action)) return;
         _current?.Close();
-        _current = new ToastWindow(title, body, error, onClick, actionText, action);
+        _current = new ToastWindow(title, body, error, onClick, actionText, action, icon);
         _current.Show();
+    }
+
+    /// <summary>The badge's one-shot animation for this kind of notification.</summary>
+    void PlayIcon()
+    {
+        if (_icon == null) return;
+        var accent = (Brush)FindResource("AccentBrush");
+        switch (_icon)
+        {
+            case "saved":
+            {
+                // the badge pops, then a tick draws itself (hub: "Alt F10 stamp" / "Check draw")
+                Glyph.Visibility = Visibility.Collapsed;
+                IconCanvas.Visibility = Visibility.Visible;
+                var tick = new System.Windows.Shapes.Polyline
+                {
+                    Points = new PointCollection { new(10.5, 17.5), new(15, 22), new(23.5, 12.5) },
+                    Stroke = accent, StrokeThickness = 2.6, StrokeLineJoin = PenLineJoin.Round,
+                    StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+                };
+                IconCanvas.Children.Add(tick);
+                Anim.PopIn(Badge, 0.6, 340);
+                Anim.Draw(tick, 19.4, 300, 140);
+                break;
+            }
+            case "shot":
+            {
+                // camera icon with an iris that snaps shut and open (hub: "Camera shutter")
+                Glyph.Text = "\uE722";
+                var iris = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, Fill = accent };
+                Canvas.SetLeft(iris, 13.5); Canvas.SetTop(iris, 14);
+                IconCanvas.Children.Add(iris);
+                IconCanvas.Visibility = Visibility.Visible;
+                Anim.PopIn(Badge, 0.7, 300);
+                Anim.Shutter(iris, 380, 120);
+                break;
+            }
+            case "marker":
+                // a flag drops onto the timeline (hub: "Marker dropped")
+                Glyph.Text = "\uE7C1";
+                Anim.DropIn(Glyph, -14, 460, 60);
+                break;
+        }
     }
 
     void Action_Click(object sender, RoutedEventArgs e)

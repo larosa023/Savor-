@@ -1313,7 +1313,7 @@ public partial class ClipEditor : UserControl
             if (gif)
             {
                 // GIFs aren't shown in the library: point straight at the file
-                ShowStatus($"Saved GIF “{Path.GetFileName(output)}”.");
+                ShowStatus($"Saved GIF “{Path.GetFileName(output)}”.", done: true);
                 try { Process.Start("explorer.exe", $"/select,\"{output}\""); } catch { }
             }
             else
@@ -1325,7 +1325,7 @@ public partial class ClipEditor : UserControl
                 (meta is null ? null : meta with { Markers = kept })?.Write(output);
                 string sizeText = "";
                 if (target > 0) try { sizeText = $" ({new FileInfo(output).Length / 1048576.0:0.0} MB)"; } catch { }
-                ShowStatus(replace ? "Saved over the original." : $"Saved as “{Path.GetFileName(output)}”{sizeText}.");
+                ShowStatus(replace ? "Saved over the original." : $"Saved as “{Path.GetFileName(output)}”{sizeText}.", done: true);
                 Exported?.Invoke(output);
             }
         }
@@ -1348,8 +1348,10 @@ public partial class ClipEditor : UserControl
         }
     }
 
-    void ShowStatus(string text, bool error = false)
+    void ShowStatus(string text, bool error = false, bool done = false)
     {
+        ExportTick.Visibility = done ? Visibility.Visible : Visibility.Collapsed;
+        if (done) Anim.Draw(ExportTick, 15.5, 320);
         ExportStatus.Text = text;
         ExportStatus.Foreground = (Brush)FindResource(error ? "RecBrush" : "MutedBrush");
         ExportStatus.Visibility = Visibility.Visible;

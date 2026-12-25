@@ -1,5 +1,15 @@
 # What's new in Savor
 
+## 0.9.27 · Dec 25, 2026
+- Little animations from the animation hub, each a one-shot under half a second, nothing looping or running in the background:
+  - "Clip saved": the badge pops and a tick draws itself.
+  - "Screenshot saved": a camera shutter snaps.
+  - "Marker added": a flag drops in.
+  - Notifications rise gently into place.
+  - A new clip or screenshot grows into its spot on the Captures page.
+  - Deleted or cleaned-up captures shrink away before the grid closes up.
+  - In the editor, a finished export gets a tick that draws itself.
+
 ## 0.9.26 · Dec 25, 2026
 - Instant save confirmation: the chime and "Clip saved" now come the moment you press save, instead of after the whole file has been written (which could take a few seconds for long, high-quality clips). Edit on the notification opens the clip as soon as it's ready, and if a save ever fails the notification turns into an error.
 - Faster saving: clips are written in a single pass now. Savor reserves room for the video's index at the front of the file instead of rewriting the whole clip afterwards to move it there, which halves the disk work (clips still start playing instantly when shared).

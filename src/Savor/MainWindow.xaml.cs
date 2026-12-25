@@ -351,7 +351,7 @@ public partial class MainWindow : Window
         if (_settings.PlaySaveSound) Chime.Play(_settings.SaveSoundVolume);
         if (_settings.ShowNotifications)
             ToastWindow.Notify(recording ? "Recording saved" : "Clip saved", Path.GetFileName(path),
-                onClick: () => WhenWritten(path, Reveal), actionText: "Edit", action: () => WhenWritten(path, EditFromToast), skipIsle: true);
+                onClick: () => WhenWritten(path, Reveal), actionText: "Edit", action: () => WhenWritten(path, EditFromToast), skipIsle: true, icon: "saved");
     }
 
     /// <summary>Runs an action on the saved file now, or as soon as it has been written.</summary>
@@ -368,10 +368,38 @@ public partial class MainWindow : Window
         _earlyPath = null;
     }
 
+    /// <summary>A capture that should pop into the Captures grid when its card first appears.</summary>
+    string? _popPath;
+
+    /// <summary>New capture's card: grows into place (hub: "Clip lands in library").</summary>
+    void Card_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_popPath != null && sender is FrameworkElement { Tag: ClipItem c } card && c.FilePath == _popPath)
+        {
+            _popPath = null;
+            Anim.PopIn(card, 0.86, 380, 60);
+        }
+    }
+
+    /// <summary>Cards of captures about to be removed shrink away first (hub: "Storage limit trims").</summary>
+    async Task AnimateOutAsync(IEnumerable<string> paths)
+    {
+        var set = new HashSet<string>(paths, StringComparer.OrdinalIgnoreCase);
+        int n = 0;
+        foreach (var c in _clips)
+            if (set.Contains(c.FilePath) && ClipList.ItemContainerGenerator.ContainerFromItem(c) is UIElement el && el.IsVisible)
+            {
+                Anim.ShrinkOut(el);
+                n++;
+            }
+        if (n > 0) await Task.Delay(230);
+    }
+
     void OnSaved(string path, bool recording)
     {
         bool confirmed = _earlyPath == path; // chime and notification already given when the save started
         FinishEarlySave(path);
+        _popPath = path;
         if (confirmed)
         {
             ReloadClips();
@@ -383,7 +411,7 @@ public partial class MainWindow : Window
         if (_settings.ShowNotifications &&
             !IsleLink.Saved(path, recording, () => EditFromToast(path), () => Reveal(path), () => Library.ThumbFor(path)))
             ToastWindow.Notify(recording ? "Recording saved" : "Clip saved", Path.GetFileName(path),
-                onClick: () => Reveal(path), actionText: "Edit", action: () => EditFromToast(path), skipIsle: true);
+                onClick: () => Reveal(path), actionText: "Edit", action: () => EditFromToast(path), skipIsle: true, icon: "saved");
         _ = EnforceStorageAsync(path);
     }
 
@@ -413,9 +441,9 @@ public partial class MainWindow : Window
         {
             SelfLog("marker added");
             if (_settings.ShowNotifications)
-                Notify("Marker added", _engine.Recording
+                ToastWindow.Notify("Marker added", _engine.Recording
                     ? $"At {FormatElapsed(DateTime.UtcNow - _engine.RecordingStartedUtc)} in your recording."
-                    : "It will show on the timeline of your next clip.");
+                    : "It will show on the timeline of your next clip.", icon: "marker");
         }
         else Notify("Nothing to mark", "Turn on the replay buffer or start recording first.", error: true);
     }
@@ -441,7 +469,8 @@ public partial class MainWindow : Window
             ReloadClips();
             if (_settings.ShowNotifications)
                 ToastWindow.Notify("Screenshot saved", Path.GetFileName(path),
-                    onClick: () => Reveal(path), actionText: "Open", action: () => OpenFile(path), skipIsle: true);
+                    onClick: () => Reveal(path), actionText: "Open", action: () => OpenFile(path), skipIsle: true, icon: "shot");
+            _popPath = path;
             _ = EnforceStorageAsync(path);
         }
         catch (Exception ex) { LogError("Screenshot", ex); Notify("Screenshot failed", ex.Message, error: true); }
@@ -1457,6 +1486,7 @@ public partial class MainWindow : Window
         CleanupButton.IsEnabled = false;
         StopHover();
         var paths = files.Select(f => f.FilePath).ToList();
+        await AnimateOutAsync(paths);
         var (done, freed) = await Task.Run(() =>
         {
             int n = 0;
@@ -1551,6 +1581,7 @@ public partial class MainWindow : Window
     {
         StopHover();
         var files = SelectedClips().Select(c => c.FilePath).ToList();
+        await AnimateOutAsync(files);
         int done = await Task.Run(() =>
         {
             int n = 0;

@@ -92,7 +92,7 @@
             <Border x:Name="Card" Width="232" Margin="0,0,14,14" CornerRadius="12" Background="{DynamicResource SurfaceBrush}"
                     BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Cursor="Hand"
                     Tag="{Binding}" PreviewMouseLeftButtonDown="Card_MouseDown" MouseMove="Card_MouseMove"
-                    MouseLeftButtonUp="ClipCard_Click" MouseEnter="Card_MouseEnter" MouseLeave="Card_MouseLeave">
+                    MouseLeftButtonUp="ClipCard_Click" MouseEnter="Card_MouseEnter" MouseLeave="Card_MouseLeave" Loaded="Card_Loaded">
                 <Border.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="View &amp; edit" Click="ClipOpen_Click"/>

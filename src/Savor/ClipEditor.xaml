@@ -368,7 +368,13 @@
                             <Border CornerRadius="2" Background="{DynamicResource Surface3Brush}"/>
                             <Border x:Name="ExportBar" CornerRadius="2" Background="{DynamicResource AccentBrush}" HorizontalAlignment="Left" Width="0"/>
                         </Grid>
-                        <TextBlock x:Name="ExportStatus" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,8,0,0" Visibility="Collapsed"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <!-- export finished: a tick draws itself (hub: "Export finishes") -->
+                            <Polyline x:Name="ExportTick" Points="1,7 4.5,10.5 11,3" Stroke="{DynamicResource LiveBrush}" StrokeThickness="2"
+                                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="13" Height="13"
+                                      Margin="0,0,6,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            <TextBlock x:Name="ExportStatus" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Visibility="Collapsed"/>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>
