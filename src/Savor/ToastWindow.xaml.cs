@@ -93,7 +93,7 @@ public partial class ToastWindow : Window
                 // camera icon with an iris that snaps shut and open (hub: "Camera shutter")
                 Glyph.Text = "\uE722";
                 var iris = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, Fill = accent };
-                Canvas.SetLeft(iris, 13.5); Canvas.SetTop(iris, 14);
+                System.Windows.Controls.Canvas.SetLeft(iris, 13.5); System.Windows.Controls.Canvas.SetTop(iris, 14);
                 IconCanvas.Children.Add(iris);
                 IconCanvas.Visibility = Visibility.Visible;
                 Anim.PopIn(Badge, 0.7, 300);
