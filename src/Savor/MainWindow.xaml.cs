@@ -91,7 +91,7 @@ public partial class MainWindow : Window
             ToastWindow.Notify(again ? "Capture is using a lot of GPU" : "Capture restarted",
                 again ? $"Savor's capture keeps using {what.Replace(" (not restarted again this hour)", "")} of the GPU. Try a lower frame rate or resolution in Settings → Capture, and use Copy diagnostics to send details."
                       : $"Savor's capture was using {what} of the GPU, far more than normal, so it restarted it. Your replay buffer was kept.",
-                error: again);
+                error: again, icon: again ? null : "restart");
         });
         _engine.MemoryRestarted += mb => Dispatcher.BeginInvoke(() =>
             Notify("Capture restarted", $"Savor's capture engine was using {mb >> 20:N0} MB of memory, so it was restarted in compatibility mode " +
@@ -99,7 +99,7 @@ public partial class MainWindow : Window
         _engine.Recovered += () => Dispatcher.BeginInvoke(() =>
         {
             HideError();
-            if (!IsVisible) Notify("Capture resumed", "Savor reconnected and is capturing again.");
+            if (!IsVisible) ToastWindow.Notify("Capture resumed", "Savor reconnected and is capturing again.", icon: "restart");
         });
 
         ClipList.ItemsSource = _clips;
@@ -111,10 +111,12 @@ public partial class MainWindow : Window
         {
             if (!IsVisible) { _editor?.PauseIfPlaying(); StopHover(); ScheduleTrim(); }
             else if (_reloadPending) ReloadClips(); // captures saved while hidden
+            UpdatePulses();
         };
         StateChanged += (_, _) =>
         {
             if (WindowState == WindowState.Minimized) ScheduleTrim();
+            UpdatePulses();
             Root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
             MaximizeIcon.Text = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
         };
@@ -275,7 +277,10 @@ public partial class MainWindow : Window
         RefreshState();
     }
 
-    async Task SaveClipAsync()
+    /// <summary>The shortcut that started the current save, shown pressing in on the notification (null: saved by a click).</summary>
+    string? _saveKeys;
+
+    async Task SaveClipAsync(bool viaHotkey = false)
     {
         SelfLog($"save clip requested (window visible={IsVisible}, buffer={_engine.BufferActive}, running={_engine.IsRunning})");
         if (_busy) return;
@@ -285,6 +290,7 @@ public partial class MainWindow : Window
             return;
         }
         _busy = true;
+        _saveKeys = viaHotkey ? _settings.SaveClipHotkey.ToString() : null;
         SaveClipText.Text = "Saving…";
         SaveClipButton.IsEnabled = false;
         try
@@ -351,7 +357,8 @@ public partial class MainWindow : Window
         if (_settings.PlaySaveSound) Chime.Play(_settings.SaveSoundVolume);
         if (_settings.ShowNotifications)
             ToastWindow.Notify(recording ? "Recording saved" : "Clip saved", Path.GetFileName(path),
-                onClick: () => WhenWritten(path, Reveal), actionText: "Edit", action: () => WhenWritten(path, EditFromToast), skipIsle: true, icon: "saved");
+                onClick: () => WhenWritten(path, Reveal), actionText: "Edit", action: () => WhenWritten(path, EditFromToast), skipIsle: true, icon: "saved",
+                keys: recording ? null : _saveKeys);
     }
 
     /// <summary>Runs an action on the saved file now, or as soon as it has been written.</summary>
@@ -403,6 +410,7 @@ public partial class MainWindow : Window
         if (confirmed)
         {
             ReloadClips();
+            FlyToCaptures();
             _ = EnforceStorageAsync(path);
             return;
         }
@@ -411,8 +419,56 @@ public partial class MainWindow : Window
         if (_settings.ShowNotifications &&
             !IsleLink.Saved(path, recording, () => EditFromToast(path), () => Reveal(path), () => Library.ThumbFor(path)))
             ToastWindow.Notify(recording ? "Recording saved" : "Clip saved", Path.GetFileName(path),
-                onClick: () => Reveal(path), actionText: "Edit", action: () => EditFromToast(path), skipIsle: true, icon: "saved");
+                onClick: () => Reveal(path), actionText: "Edit", action: () => EditFromToast(path), skipIsle: true, icon: "saved",
+                keys: recording ? null : _saveKeys);
+        FlyToCaptures();
         _ = EnforceStorageAsync(path);
+    }
+
+    /// <summary>
+    /// With Studio on screen, a copy of the preview shrinks into the Captures tab and the count there bumps (hub: "Clip
+    /// flies to library"). One short animation on one element; skipped whenever Savor isn't visible.
+    /// </summary>
+    void FlyToCaptures()
+    {
+        if (!IsVisible || WindowState == WindowState.Minimized || StudioPage.Visibility != Visibility.Visible) return;
+        if (PreviewFrame.ActualWidth < 40 || CapturesTab.ActualWidth < 1) return;
+        try
+        {
+            var from = PreviewFrame.TransformToVisual(FxLayer).TransformBounds(new Rect(PreviewFrame.RenderSize));
+            var tab = CapturesTab.TransformToVisual(FxLayer).TransformBounds(new Rect(CapturesTab.RenderSize));
+            Brush fill = (Brush)FindResource("AccentBrush");
+            if (PreviewBrush.ImageSource is System.Windows.Media.Imaging.BitmapSource bmp && PreviewPlaceholder.Visibility != Visibility.Visible)
+            {
+                var copy = bmp is System.Windows.Media.Imaging.WriteableBitmap wb ? (ImageSource)wb.Clone() : bmp; // the preview keeps updating
+                var b = new ImageBrush(copy) { Stretch = Stretch.UniformToFill };
+                b.Freeze();
+                fill = b;
+            }
+            var card = new Border { Width = from.Width, Height = from.Height, CornerRadius = new CornerRadius(14), Background = fill, Opacity = 0.95 };
+            Canvas.SetLeft(card, from.X);
+            Canvas.SetTop(card, from.Y);
+            double scale = Math.Max(0.04, 26 / from.Height);
+            var sc = new ScaleTransform();
+            var tr = new TranslateTransform();
+            card.RenderTransform = new TransformGroup { Children = { sc, tr } };
+            FxLayer.Children.Add(card);
+            var dur = TimeSpan.FromMilliseconds(620);
+            var ease = new CubicEase { EasingMode = EasingMode.EaseInOut };
+            double tx = tab.X + tab.Width / 2 - from.X - from.Width * scale / 2;
+            double ty = tab.Y + tab.Height / 2 - from.Y - from.Height * scale / 2;
+            sc.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(scale, dur) { EasingFunction = ease });
+            sc.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(scale, dur) { EasingFunction = ease });
+            tr.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(tx, dur) { EasingFunction = ease });
+            var y = new DoubleAnimation(ty, dur) { EasingFunction = ease };
+            tr.BeginAnimation(TranslateTransform.YProperty, y);
+            var fade = new DoubleAnimationUsingKeyFrames();
+            fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.95, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(430))));
+            fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(dur)));
+            fade.Completed += (_, _) => { FxLayer.Children.Remove(card); Anim.Bump(ClipCount, 1.5); };
+            card.BeginAnimation(OpacityProperty, fade);
+        }
+        catch (Exception ex) { SelfLog("fly animation: " + ex.Message); }
     }
 
     /// <summary>"Edit" on the saved toast: bring Savor up with the capture open in the editor.</summary>
@@ -466,6 +522,8 @@ public partial class MainWindow : Window
             }
             SelfLog("screenshot " + Path.GetFileName(path));
             if (_settings.PlaySaveSound) Chime.Play(_settings.SaveSoundVolume);
+            if (IsVisible && StudioPage.Visibility == Visibility.Visible)
+                PreviewFlash.BeginAnimation(OpacityProperty, new DoubleAnimation(0.75, 0, TimeSpan.FromMilliseconds(380)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
             ReloadClips();
             if (_settings.ShowNotifications)
                 ToastWindow.Notify("Screenshot saved", Path.GetFileName(path),
@@ -559,12 +617,24 @@ public partial class MainWindow : Window
         BufferToggle.IsChecked = buffer;
         _loadingUi = false;
 
-        BufferStatus.Text = buffer ? "Live" : "Off";
-        BufferDot.Fill = (Brush)FindResource(buffer ? "LiveBrush" : "FaintBrush");
-        if (buffer != _liveAnimating)
+        if (buffer != _bufferOn)
         {
-            _liveAnimating = buffer;
-            if (buffer) _pulseLive?.Begin(this, true); else { _pulseLive?.Stop(this); BufferDotHalo.Opacity = 0; }
+            // buffer just turned on: a ring fills until it holds a full clip (or off: back to the grey dot)
+            _bufferOn = buffer;
+            _bufferFull = false;
+            _ringSecond = -1;
+        }
+        bool filling = buffer && !_bufferFull;
+        BufferRing.Visibility = BufferRingTrack.Visibility = filling ? Visibility.Visible : Visibility.Collapsed;
+        BufferDot.Visibility = filling ? Visibility.Collapsed : Visibility.Visible;
+        if (filling) UpdateBufferRing(force: true);
+        else BufferStatus.Text = buffer ? "Ready" : "Off";
+        BufferDot.Fill = (Brush)FindResource(buffer ? "LiveBrush" : "FaintBrush");
+        bool pulseLive = buffer && _bufferFull;
+        if (pulseLive != _liveAnimating)
+        {
+            _liveAnimating = pulseLive;
+            if (pulseLive) _pulseLive?.Begin(this, true); else { _pulseLive?.Stop(this); BufferDotHalo.Opacity = 0; }
         }
         BufferHint.Text = buffer
             ? $"Holding the last {FormatSeconds(_settings.ReplaySeconds)}. Press {_settings.SaveClipHotkey} anytime to save it."
@@ -577,8 +647,10 @@ public partial class MainWindow : Window
         if (rec != _recAnimating)
         {
             _recAnimating = rec;
-            if (rec) _pulseRec?.Begin(this, true); else { _pulseRec?.Stop(this); RecDot.Opacity = 1; }
+            if (rec) { _pulseRec?.Begin(this, true); Anim.PopIn(HeaderRecBadge, 0.6, 320); }
+            else _pulseRec?.Stop(this);
         }
+        UpdatePulses();
         HeaderRecBadge.Visibility = rec ? Visibility.Visible : Visibility.Collapsed;
         if (!rec) RecTimer.Text = "00:00:00";
 
@@ -610,6 +682,50 @@ public partial class MainWindow : Window
         UpdateTrackLabels();
     }
 
+    bool _bufferOn, _bufferFull;
+    int _ringSecond = -1;
+
+    /// <summary>
+    /// The replay buffer's ring: closes as clip time builds up, then turns into the live dot ("Ready") once a full clip is
+    /// held. Only drawn while Studio is on screen; it stops updating once full.
+    /// </summary>
+    void UpdateBufferRing(bool force = false)
+    {
+        if (!_bufferOn || _bufferFull) return;
+        double total = Math.Max(1, _settings.ReplaySeconds);
+        double have = Math.Max(0, (DateTime.UtcNow - _engine.BufferSinceUtc).TotalSeconds);
+        if (have >= total)
+        {
+            _bufferFull = true;
+            BufferRing.Visibility = BufferRingTrack.Visibility = Visibility.Collapsed;
+            BufferDot.Visibility = Visibility.Visible;
+            BufferStatus.Text = "Ready";
+            Anim.PopIn(BufferDot, 0.3, 360);
+            _liveAnimating = true;
+            _pulseLive?.Begin(this, true);
+            UpdatePulses();
+            return;
+        }
+        BufferRing.Data = Anim.Arc(16, 2.5, have / total);
+        int sec = (int)have;
+        if (sec != _ringSecond || force)
+        {
+            _ringSecond = sec;
+            BufferStatus.Text = $"Filling {sec / 60}:{sec % 60:00}";
+        }
+    }
+
+    /// <summary>Looping pulses (live dot, recording ripple) run only while Savor's window is actually shown.</summary>
+    void UpdatePulses()
+    {
+        bool shown = IsVisible && WindowState != WindowState.Minimized;
+        foreach (var (sb, on) in new[] { (_pulseLive, _liveAnimating), (_pulseRec, _recAnimating) })
+        {
+            if (sb == null || !on) continue;
+            if (shown) sb.Resume(this); else sb.Pause(this);
+        }
+    }
+
     /// <summary>Keeps Isle's "Recording" card in step (also picks Isle up if it starts mid-recording).</summary>
     void SyncIsle() => IsleLink.Recording(_engine.Recording, _engine.RecordingStartedUtc,
         stop: () => { if (_engine.Recording) _ = ToggleRecordAsync(); },
@@ -631,6 +747,7 @@ public partial class MainWindow : Window
 
         CheckDiskSpace(); // runs even while hidden in the tray (throttled to every 10 s)
         bool shown = IsVisible && WindowState != WindowState.Minimized;
+        if (shown && _bufferOn && !_bufferFull && StudioPage.Visibility == Visibility.Visible) UpdateBufferRing();
         // studio meters/preview only need per-frame updates on the Studio page; the editor drives its own
         SetRenderHook(shown && StudioPage.Visibility == Visibility.Visible);
         // in the tray Savor only needs to check things about once a second
@@ -1256,7 +1373,7 @@ public partial class MainWindow : Window
         var other = target == StudioPage ? CapturesPage : StudioPage;
         _mainPage = target;
         if (target.Visibility != Visibility.Visible) SwitchPage(target, other);
-        if (target == CapturesPage) ReloadClips();
+        if (target == CapturesPage) { _animateChipsUntil = DateTime.UtcNow.AddSeconds(2); ReloadClips(); }
     }
 
     void ShowError(string message)
@@ -1370,6 +1487,7 @@ public partial class MainWindow : Window
     // ----- storage overview and clean-up -----
 
     List<ClipItem> _storageScan = new();
+    bool _animateStorage;
     DispatcherTimer? _cleanupConfirm;
     static readonly int[] CleanupAges = { 7, 14, 30, 60, 90, 180 };
 
@@ -1377,7 +1495,7 @@ public partial class MainWindow : Window
     {
         bool show = StoragePanel.Visibility != Visibility.Visible;
         StoragePanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        if (show) _ = RefreshStorageAsync();
+        if (show) { Anim.RiseIn(StoragePanel, -8, 220); _animateStorage = true; _ = RefreshStorageAsync(); }
     }
 
     async Task RefreshStorageAsync()
@@ -1408,6 +1526,9 @@ public partial class MainWindow : Window
         if (groups.Count > 7)
             groups = groups.Take(6).Append(("Everything else", groups.Skip(6).Sum(g => g.Size), groups.Skip(6).Sum(g => g.Count))).ToList();
         long biggest = Math.Max(1, groups.Count > 0 ? groups.Max(g => g.Size) : 1);
+        bool animate = _animateStorage;
+        _animateStorage = false;
+        int gi = 0;
         foreach (var g in groups)
         {
             var row = new Grid { Margin = new Thickness(0, 0, 0, 7) };
@@ -1432,6 +1553,15 @@ public partial class MainWindow : Window
             row.Children.Add(track);
             row.Children.Add(size);
             StorageGames.Children.Add(row);
+            if (animate)
+            {
+                // just opened: bars grow in one after another while the sizes count up (hub: "Storage bars")
+                int delay = 60 + gi * 70;
+                Anim.GrowX(fill, 600, delay);
+                long bytes = g.Size; int count = g.Count;
+                Anim.CountUp(size, bytes, v => $"{Storage.Gb((long)v)}  ·  {count}", 600, delay);
+            }
+            gi++;
         }
         UpdateCleanupDesc();
     }
@@ -1555,7 +1685,9 @@ public partial class MainWindow : Window
     {
         int n = _selected.Count;
         if (_joining) return;
+        bool wasHidden = SelectionBar.Visibility != Visibility.Visible;
         SelectionBar.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (n > 0 && wasHidden) Anim.RiseIn(SelectionBar, 16, 220);
         SelectionText.Text = n == 1 ? "1 selected" : $"{n} selected";
         SelJoinButton.IsEnabled = n >= 2 && !_selected.Any(Library.IsImage);
         if (n == 0) SelGameBox.Visibility = Visibility.Collapsed;
@@ -1745,7 +1877,7 @@ public partial class MainWindow : Window
         int noGame = all.Count(c => c.Game == null);
         if (_gameFilter == NoGameFilter && noGame == 0) _gameFilter = null;
         var sig = (_gameFilter ?? "") + "|" + all.Count + "|" + noGame + "|" + string.Join("|", games.Select(g => g.Name + g.Count));
-        if (sig == _filterSignature) return;
+        if (sig == _filterSignature) { AnimateChipsIfAsked(); return; }
         _filterSignature = sig;
 
         GameFilters.Children.Clear();
@@ -1755,6 +1887,26 @@ public partial class MainWindow : Window
         foreach (var g in games) GameFilters.Children.Add(FilterChip(g.Name, g.Count, g.Name));
         // captures with no game yet: one click to see them all, then select and set their game together
         if (noGame > 0) GameFilters.Children.Add(FilterChip("No game", noGame, NoGameFilter));
+        AnimateChipsIfAsked();
+    }
+
+    /// <summary>Set when the Captures tab is opened: the chips slide in and their counts tick up once (hub: "Filter chips").</summary>
+    DateTime _animateChipsUntil;
+
+    void AnimateChipsIfAsked()
+    {
+        if (DateTime.UtcNow > _animateChipsUntil) return;
+        _animateChipsUntil = DateTime.MinValue;
+        int i = 0;
+        foreach (var child in GameFilters.Children)
+        {
+            if (child is not RadioButton { Content: StackPanel { Children.Count: 2 } sp } rb) continue;
+            int delay = Math.Min(i, 10) * 35;
+            Anim.SlideIn(rb, -10, 280, delay);
+            if (sp.Children[1] is TextBlock tb && int.TryParse(tb.Text, out var n) && n > 0)
+                Anim.CountUp(tb, n, v => ((int)Math.Round(v)).ToString(), 520, delay + 80);
+            i++;
+        }
     }
 
     RadioButton FilterChip(string label, int count, string? game)
@@ -2711,7 +2863,7 @@ public partial class MainWindow : Window
     {
         if (_hotkeys == null) return;
         _hotkeys.UnregisterAll();
-        _hotkeys.Register(_settings.SaveClipHotkey, () => _ = SaveClipAsync());
+        _hotkeys.Register(_settings.SaveClipHotkey, () => _ = SaveClipAsync(viaHotkey: true));
         _hotkeys.Register(_settings.RecordHotkey, () => _ = ToggleRecordAsync());
         _hotkeys.Register(_settings.BufferHotkey, () => _ = ToggleBufferAsync());
         _hotkeys.Register(_settings.MarkerHotkey, AddMarker);
@@ -3077,8 +3229,57 @@ public partial class MainWindow : Window
         if (_settings.Theme == id) return;
         _settings.Theme = id;
         _settings.Save();
+        var old = SnapshotWindow();
+        var from = Mouse.GetPosition(FxLayer);
         Themes.Apply(Themes.Get(id));
         BuildThemePicker(); // move the selection outline
+        if (old != null) RevealTheme(old, from);
+    }
+
+    /// <summary>A still of the window as it looks now (for the theme reveal), or null if it can't be taken.</summary>
+    Image? SnapshotWindow()
+    {
+        try
+        {
+            double w = RootGrid.ActualWidth, h = RootGrid.ActualHeight;
+            if (w < 1 || h < 1 || !IsVisible) return null;
+            var dpi = VisualTreeHelper.GetDpi(this);
+            var dv = new DrawingVisual();
+            using (var dc = dv.RenderOpen())
+            {
+                var rect = new Rect(0, 0, w, h);
+                dc.DrawRectangle((Brush)FindResource("BgBrush"), null, rect); // the old theme's background
+                dc.DrawRectangle(new VisualBrush(RootGrid) { Viewbox = rect, ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.Fill }, null, rect);
+            }
+            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                (int)Math.Ceiling(w * dpi.DpiScaleX), (int)Math.Ceiling(h * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+            bmp.Render(dv);
+            bmp.Freeze();
+            return new Image { Source = bmp, Width = w, Height = h, Stretch = Stretch.Fill };
+        }
+        catch (Exception ex) { SelfLog("theme snapshot: " + ex.Message); return null; }
+    }
+
+    /// <summary>
+    /// The new theme spreads across the window in a circle from where you clicked (hub: "Theme reveal"): the old look
+    /// sits on top as a still and a growing hole is cut in it, then the still is dropped.
+    /// </summary>
+    void RevealTheme(Image old, Point from)
+    {
+        double w = old.Width, h = old.Height;
+        if (from.X < 0 || from.Y < 0 || from.X > w || from.Y > h) from = new Point(w / 2, h / 2);
+        double reach = new[] { new Point(0, 0), new Point(w, 0), new Point(0, h), new Point(w, h) }.Max(c => (c - from).Length);
+        var hole = new EllipseGeometry(from, 0, 0);
+        old.Clip = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(0, 0, w, h)), hole);
+        Canvas.SetLeft(old, 0);
+        Canvas.SetTop(old, 0);
+        FxLayer.Children.Add(old);
+        var dur = TimeSpan.FromMilliseconds(560);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseInOut };
+        var grow = new DoubleAnimation(0, reach, dur) { EasingFunction = ease };
+        grow.Completed += (_, _) => FxLayer.Children.Remove(old);
+        hole.BeginAnimation(EllipseGeometry.RadiusXProperty, new DoubleAnimation(0, reach, dur) { EasingFunction = ease });
+        hole.BeginAnimation(EllipseGeometry.RadiusYProperty, grow);
     }
 
     void GpuGuard_Changed(object sender, RoutedEventArgs e)
@@ -3108,7 +3309,8 @@ public partial class MainWindow : Window
         };
         ToastWindow.Notify("Clips may look choppy",
                $"Capture missed screen frames {freezes} times in the last 30 seconds. {why} If it keeps happening, use Settings → About → Copy diagnostics and send it over.",
-               error: true, actionText: "Settings", action: () => { ShowFromTray(); if (SettingsPage.Visibility != Visibility.Visible) Settings_Click(this, new RoutedEventArgs()); });
+               error: true, actionText: "Settings", action: () => { ShowFromTray(); if (SettingsPage.Visibility != Visibility.Visible) Settings_Click(this, new RoutedEventArgs()); },
+               icon: "frames", spikes: _engine.RecentFreezeSpots());
     }
 
     async void Capture_Changed(object sender, RoutedEventArgs e)
@@ -3508,6 +3710,15 @@ public partial class MainWindow : Window
         }
         var current = StudioPage.Visibility == Visibility.Visible ? (FrameworkElement)StudioPage : CapturesPage;
         SwitchPage(SettingsPage, current);
+        // the first screenful of sections rises in one after another, all within about a third of a second
+        int i = 0;
+        foreach (UIElement child in SettingsStack.Children)
+        {
+            if (child.Visibility != Visibility.Visible) continue;
+            if (i >= 12) break;
+            Anim.RiseIn(child, 10, 240, i * 22);
+            i++;
+        }
     }
 
     void Back_Click(object sender, RoutedEventArgs e) => _ = BackAsync();
@@ -3700,8 +3911,7 @@ public partial class MainWindow : Window
         WhatsNewScroll.ScrollToTop();
         WhatsNewScrim.Visibility = Visibility.Visible;
         WhatsNewPanel.Visibility = Visibility.Visible;
-        WhatsNewPanel.Opacity = 0;
-        WhatsNewPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(140)));
+        Anim.SlideIn(WhatsNewPanel, 28, 240);
 
         _settings.LastSeenVersion = current.ToString();
         _settings.Save();
@@ -3733,6 +3943,7 @@ public partial class MainWindow : Window
         if (info != null)
         {
             UpdateText.Text = $"Update to {info.Version}";
+            if (UpdateButton.Visibility != Visibility.Visible) Anim.PopIn(UpdateButton, 0.6, 360);
             UpdateButton.Visibility = Visibility.Visible;
             UpdateStatusText.Text = $"Version {info.Version} is available. Use the Update button at the top.";
             if (!userInitiated && !IsVisible)

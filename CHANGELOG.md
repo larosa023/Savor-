@@ -1,5 +1,21 @@
 # What's new in Savor
 
+## 0.9.28 · Dec 25, 2026
+- More animations, round two. Each plays once when it happens and stops; the two that repeat (the recording dot and the live dot) pause whenever Savor's window is hidden or minimised, so nothing runs while you're in a game.
+  - Saved with the hotkey: the notification shows your shortcut pressing in, then the badge lands like a stamp.
+  - With Savor open, a saved clip flies from the preview into the Captures tab and the count there bumps.
+  - Replay buffer: a ring fills as clip time builds up ("Filling 0:42"), then turns into the live dot ("Ready") once a full clip is held.
+  - Recording: the red dot beats and a ripple spreads out from it.
+  - Storage: the panel drops in, the bars grow one after another and the sizes count up.
+  - Captures: the game filters slide in and their counts tick up when you open the tab.
+  - Themes: the new colours spread across the window in a circle from where you clicked.
+  - Discord-size exports: a meter fills up to the limit line and shows how close the file came, with "✓ Fits".
+  - "Clips may look choppy" now shows a graph of the last 30 seconds with each stutter as a spike, then gives a little shake.
+  - Editor: the timeline draws in and your markers drop onto it when a clip opens.
+  - "Capture restarted": the arrows go round once and turn into a tick.
+  - Settings: the sections rise into place one after another.
+  - Also: a camera flash on the preview when you take a screenshot, the selection bar slides up, What's new slides in, and the REC badge and Update button pop in.
+
 ## 0.9.27 · Dec 25, 2026
 - Little animations from the animation hub, each a one-shot under half a second, nothing looping or running in the background:
   - "Clip saved": the badge pops and a tick draws itself.

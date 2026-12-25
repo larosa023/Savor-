@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Savor.Core;
 
@@ -96,6 +97,8 @@ public partial class ClipEditor : UserControl
         BigPlay.Visibility = Visibility.Visible;
         ExportStatus.Visibility = Visibility.Collapsed;
         ExportProgress.Visibility = Visibility.Collapsed;
+        SizeMeter.Visibility = Visibility.Collapsed;
+        _intro = true; // the timeline animates in once the clip has loaded
         SetCropMode("none");
         ((RadioButton)CropPresets.Children[0]).IsChecked = true;
         FastToggle.IsChecked = false;
@@ -256,6 +259,37 @@ public partial class ClipEditor : UserControl
         UpdateTimeline();
         UpdateTrimText();
         LayoutCrop();
+        PlayIntro();
+    }
+
+    bool _intro;
+
+    /// <summary>
+    /// A clip just opened: the timeline track draws out from the left, the trim handles and playhead fade in, and the
+    /// markers drop onto it one after another (hub: "Timeline arrives"). Once per clip, about half a second.
+    /// </summary>
+    void PlayIntro()
+    {
+        if (!_intro) return;
+        _intro = false;
+        Anim.GrowX(TrackBg, 380);
+        foreach (var el in new UIElement[] { SelBand, InHandle, OutHandle, Playhead })
+            el.BeginAnimation(OpacityProperty, new DoubleAnimationUsingKeyFrames
+            {
+                FillBehavior = FillBehavior.Stop, // then back to the handles' own opacity (they dim while dragged)
+                KeyFrames =
+                {
+                    new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)),
+                    new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(220))),
+                    new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(420))),
+                },
+            });
+        int i = 0;
+        foreach (UIElement m in MarkerLayer.Children)
+        {
+            Anim.DropIn(m, -16, 420, 300 + (i / 2) * 90); // line and diamond of a marker drop together
+            i++;
+        }
     }
 
     void Player_MediaFailed(object? sender, ExceptionRoutedEventArgs e)
@@ -1298,6 +1332,7 @@ public partial class ClipEditor : UserControl
         if (replace) Release(); // the player holds the file open
 
         _exportCts = new CancellationTokenSource();
+        SizeMeter.Visibility = Visibility.Collapsed;
         ExportText.Text = "Cancel";
         ExportProgress.Visibility = Visibility.Visible;
         ExportBar.Width = 0;
@@ -1324,8 +1359,10 @@ public partial class ClipEditor : UserControl
                     .Select(m => (m - req.Start.TotalSeconds) / Math.Max(0.1, speed)).ToArray();
                 (meta is null ? null : meta with { Markers = kept })?.Write(output);
                 string sizeText = "";
-                if (target > 0) try { sizeText = $" ({new FileInfo(output).Length / 1048576.0:0.0} MB)"; } catch { }
+                long bytes = 0;
+                if (target > 0) try { bytes = new FileInfo(output).Length; sizeText = $" ({bytes / 1048576.0:0.0} MB)"; } catch { }
                 ShowStatus(replace ? "Saved over the original." : $"Saved as “{Path.GetFileName(output)}”{sizeText}.", done: true);
+                if (bytes > 0) ShowSizeMeter(bytes, target);
                 Exported?.Invoke(output);
             }
         }
@@ -1346,6 +1383,31 @@ public partial class ClipEditor : UserControl
                 if (crop == null && req.Start == TimeSpan.Zero) _resume = (keepPos, TimeSpan.Zero, TimeSpan.Zero);
             }
         }
+    }
+
+    /// <summary>The file's size filling up toward the upload limit and stopping just under it (hub: "Discord fit").</summary>
+    void ShowSizeMeter(long bytes, long limit)
+    {
+        SizeMeterLimit.Text = SizeCombo.SelectedItem is ComboBoxItem { Content: string label }
+            ? label.Replace("under ", "") : $"{limit / 1048576} MB";
+        SizeMeter.Visibility = Visibility.Visible;
+        SizeMeter.UpdateLayout();
+        double frac = Math.Clamp(bytes / (double)limit, 0.02, 1);
+        double w = SizeMeterTrack.ActualWidth * frac;
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        SizeMeterFill.BeginAnimation(WidthProperty, new DoubleAnimation(0, w, TimeSpan.FromMilliseconds(900)) { EasingFunction = ease });
+        Anim.CountUp(SizeMeterValue, bytes / 1048576.0, v => v.ToString("0.0"), 880);
+        bool fits = bytes <= limit;
+        SizeMeterFits.Text = fits ? "✓ Fits" : "Over the limit";
+        SizeMeterFits.Foreground = (Brush)FindResource(fits ? "LiveBrush" : "RecBrush");
+        SizeMeterFits.BeginAnimation(OpacityProperty, new DoubleAnimationUsingKeyFrames
+        {
+            KeyFrames =
+            {
+                new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(900))),
+                new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1150))),
+            },
+        });
     }
 
     void ShowStatus(string text, bool error = false, bool done = false)

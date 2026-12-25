@@ -106,6 +106,9 @@ public sealed class CaptureEngine : IDisposable
     }
     string? _recordGame; // the game in focus when recording started (names the file)
     public DateTime StartedUtc { get; private set; }
+
+    /// <summary>Since when the replay buffer has been filling (kept across capture restarts, which keep the buffer).</summary>
+    public DateTime BufferSinceUtc { get; private set; }
     public bool IsRunning => _proc is { HasExited: false };
     public AudioMixer? Mixer => _mixer;
     string[] _trackNames = Array.Empty<string>();
@@ -145,6 +148,7 @@ public sealed class CaptureEngine : IDisposable
         {
             if (BufferActive) return;
             StartProcessIfNeeded(fresh: !Recording);
+            BufferSinceUtc = Recording ? RecordingStartedUtc : DateTime.UtcNow; // while recording, the footage is already there
             BufferActive = true;
         }
         finally { _op.Release(); StateChanged?.Invoke(); }
@@ -1077,6 +1081,27 @@ public sealed class CaptureEngine : IDisposable
     public int RecentFreezes
     {
         get { lock (_freezeLog) { Trim(); return _freezeLog.Sum(f => f.freezes); } }
+    }
+
+    /// <summary>
+    /// Where the recent freezes happened, for the warning's graph: 0 = 30 s ago, 1 = now. Each checked piece covers about
+    /// 2 s, so its freezes are spread across that stretch. At most 14, so the graph stays readable.
+    /// </summary>
+    public double[] RecentFreezeSpots()
+    {
+        var spots = new List<double>();
+        lock (_freezeLog)
+        {
+            Trim();
+            var now = DateTime.UtcNow;
+            foreach (var (when, n) in _freezeLog)
+            {
+                double end = 1 - (now - when).TotalSeconds / 30, width = 2.0 / 30;
+                for (int i = 0; i < n; i++) spots.Add(Math.Clamp(end - width + width * (i + 0.5) / n, 0, 1));
+            }
+        }
+        if (spots.Count <= 14) return spots.ToArray();
+        return Enumerable.Range(0, 14).Select(i => spots[i * spots.Count / 14]).ToArray();
     }
 
     /// <summary>Raised (at most every 30 minutes) when capture keeps dropping frames; the argument is freezes in the last 30 s.</summary>

@@ -26,9 +26,16 @@
                 </Grid>
             </Border>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                <TextBlock x:Name="TitleText" Foreground="{DynamicResource TextBrush}" FontSize="13.5" FontWeight="SemiBold"/>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="TitleText" Foreground="{DynamicResource TextBrush}" FontSize="13.5" FontWeight="SemiBold"
+                               VerticalAlignment="Center"/>
+                    <!-- the shortcut that saved it, pressing in (clip saved from the hotkey) -->
+                    <StackPanel x:Name="KeysRow" Orientation="Horizontal" Margin="9,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                </StackPanel>
                 <TextBlock x:Name="BodyText" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,2,0,0"
                            TextTrimming="CharacterEllipsis"/>
+                <!-- dropped-frame warning: the last 30 s with each stutter as a spike -->
+                <Canvas x:Name="Graph" Width="240" Height="28" Margin="0,8,0,0" HorizontalAlignment="Left" Visibility="Collapsed"/>
             </StackPanel>
             <!-- optional action, e.g. "Edit" on "Clip saved" -->
             <Button x:Name="ActionButton" Grid.Column="2" Style="{StaticResource BaseButton}" Visibility="Collapsed"

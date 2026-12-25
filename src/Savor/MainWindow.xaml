@@ -40,9 +40,23 @@
             <DoubleAnimation Storyboard.TargetName="BufferDotHalo" Storyboard.TargetProperty="Opacity"
                              From="0.15" To="0.55" Duration="0:0:0.9"/>
         </Storyboard>
-        <Storyboard x:Key="PulseRec" RepeatBehavior="Forever" AutoReverse="True">
-            <DoubleAnimation Storyboard.TargetName="RecDot" Storyboard.TargetProperty="Opacity"
-                             From="1" To="0.35" Duration="0:0:0.7"/>
+        <!-- recording: the dot beats and a ripple spreads from it (hub: "Live recording"); paused while Savor is hidden -->
+        <Storyboard x:Key="PulseRec" RepeatBehavior="Forever">
+            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="RecDotScale" Storyboard.TargetProperty="ScaleX" Duration="0:0:1.2">
+                <EasingDoubleKeyFrame KeyTime="0:0:0.6" Value="0.8"><EasingDoubleKeyFrame.EasingFunction><SineEase EasingMode="EaseInOut"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+                <EasingDoubleKeyFrame KeyTime="0:0:1.2" Value="1"><EasingDoubleKeyFrame.EasingFunction><SineEase EasingMode="EaseInOut"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+            </DoubleAnimationUsingKeyFrames>
+            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="RecDotScale" Storyboard.TargetProperty="ScaleY" Duration="0:0:1.2">
+                <EasingDoubleKeyFrame KeyTime="0:0:0.6" Value="0.8"><EasingDoubleKeyFrame.EasingFunction><SineEase EasingMode="EaseInOut"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+                <EasingDoubleKeyFrame KeyTime="0:0:1.2" Value="1"><EasingDoubleKeyFrame.EasingFunction><SineEase EasingMode="EaseInOut"/></EasingDoubleKeyFrame.EasingFunction></EasingDoubleKeyFrame>
+            </DoubleAnimationUsingKeyFrames>
+            <DoubleAnimation Storyboard.TargetName="RecHaloScale" Storyboard.TargetProperty="ScaleX" From="1" To="2.6" Duration="0:0:1.2">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="RecHaloScale" Storyboard.TargetProperty="ScaleY" From="1" To="2.6" Duration="0:0:1.2">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="RecDotHalo" Storyboard.TargetProperty="Opacity" From="0.85" To="0" Duration="0:0:1.2"/>
         </Storyboard>
 
         <LinearGradientBrush x:Key="MeterBrush" StartPoint="0,0" EndPoint="1,0">
@@ -196,7 +210,7 @@
     </Window.Resources>
 
     <Border x:Name="Root">
-        <Grid>
+        <Grid x:Name="RootGrid">
             <Grid.RowDefinitions>
                 <RowDefinition Height="52"/>
                 <RowDefinition Height="*"/>
@@ -336,6 +350,8 @@
                                     <ImageBrush x:Name="PreviewBrush" Stretch="Uniform"/>
                                 </Border.Background>
                             </Border>
+                            <!-- screenshot taken: a quick camera flash over the preview -->
+                            <Border x:Name="PreviewFlash" CornerRadius="13" Background="White" Opacity="0" IsHitTestVisible="False"/>
 
                             <StackPanel x:Name="PreviewPlaceholder" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" FontSize="30" HorizontalAlignment="Center"
@@ -474,9 +490,13 @@
                                     <StackPanel>
                                         <TextBlock Text="Replay buffer" Style="{StaticResource Eyebrow}"/>
                                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                            <Grid Width="12" Height="12" Margin="0,0,9,0" VerticalAlignment="Center">
-                                                <Ellipse x:Name="BufferDotHalo" Fill="{StaticResource LiveBrush}" Opacity="0"/>
+                                            <Grid Width="16" Height="16" Margin="-2,0,7,0" VerticalAlignment="Center">
+                                                <Ellipse x:Name="BufferDotHalo" Width="12" Height="12" Fill="{StaticResource LiveBrush}" Opacity="0"/>
                                                 <Ellipse x:Name="BufferDot" Width="7" Height="7" Fill="{DynamicResource FaintBrush}"/>
+                                                <!-- while the buffer fills: a ring that closes once a full clip is held -->
+                                                <Ellipse x:Name="BufferRingTrack" Stroke="{DynamicResource Surface3Brush}" StrokeThickness="2.5" Visibility="Collapsed"/>
+                                                <Path x:Name="BufferRing" Stroke="{StaticResource LiveBrush}" StrokeThickness="2.5"
+                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed"/>
                                             </Grid>
                                             <TextBlock x:Name="BufferStatus" Text="Off" FontFamily="{StaticResource DisplayFont}"
                                                        FontSize="20" FontWeight="SemiBold"/>
@@ -506,7 +526,14 @@
                                 <TextBlock Text="Recording" Style="{StaticResource Eyebrow}"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                     <Grid Width="12" Height="12" Margin="0,0,9,0" VerticalAlignment="Center">
-                                        <Ellipse x:Name="RecDot" Width="7" Height="7" Fill="{DynamicResource FaintBrush}"/>
+                                        <!-- while recording: a ripple goes out from the dot -->
+                                        <Ellipse x:Name="RecDotHalo" Width="7" Height="7" Stroke="{StaticResource RecBrush}" StrokeThickness="1.4"
+                                                 Opacity="0" RenderTransformOrigin="0.5,0.5">
+                                            <Ellipse.RenderTransform><ScaleTransform x:Name="RecHaloScale"/></Ellipse.RenderTransform>
+                                        </Ellipse>
+                                        <Ellipse x:Name="RecDot" Width="7" Height="7" Fill="{DynamicResource FaintBrush}" RenderTransformOrigin="0.5,0.5">
+                                            <Ellipse.RenderTransform><ScaleTransform x:Name="RecDotScale"/></Ellipse.RenderTransform>
+                                        </Ellipse>
                                     </Grid>
                                     <TextBlock x:Name="RecTimer" Text="00:00:00" FontFamily="{StaticResource DisplayFont}"
                                                FontSize="20" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/>
@@ -727,7 +754,7 @@
             <!-- ================= settings ================= -->
             <Grid x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed">
                 <ScrollViewer local:SmoothScroll.Enabled="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="24,4,24,28" MaxWidth="760">
+                    <StackPanel x:Name="SettingsStack" Margin="24,4,24,28" MaxWidth="760">
                         <DockPanel>
                             <Button Style="{StaticResource GhostButton}" Click="Back_Click" Padding="8,6" Margin="-8,0,8,0">
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE72B;" FontSize="14" Foreground="{DynamicResource TextBrush}"/>
@@ -1168,6 +1195,9 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
+
+            <!-- one-shot effects drawn over everything (a clip flying to Captures, the theme reveal); empty otherwise -->
+            <Canvas x:Name="FxLayer" Grid.RowSpan="2" IsHitTestVisible="False" ClipToBounds="True"/>
         </Grid>
     </Border>
 </Window>
