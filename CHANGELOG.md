@@ -1,5 +1,9 @@
 # What's new in Savor
 
+## 0.9.26 · Dec 25, 2026
+- Instant save confirmation: the chime and "Clip saved" now come the moment you press save, instead of after the whole file has been written (which could take a few seconds for long, high-quality clips). Edit on the notification opens the clip as soon as it's ready, and if a save ever fails the notification turns into an error.
+- Faster saving: clips are written in a single pass now. Savor reserves room for the video's index at the front of the file instead of rewriting the whole clip afterwards to move it there, which halves the disk work (clips still start playing instantly when shared).
+
 ## 0.9.25 · Dec 21, 2026
 - New: themes. Settings → Appearance → Theme: Ember (the original), Midnight, Ocean, Forest, Violet, Rose, Graphite and OLED black. Themes only change colours: they switch instantly, nothing runs in the background, and capture and performance are exactly the same. Recording red, buffer green and the level meter keep their colours in every theme.
 

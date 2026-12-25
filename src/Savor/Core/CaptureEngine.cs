@@ -212,7 +212,14 @@ public sealed class CaptureEngine : IDisposable
         return null;
     }
 
-    public async Task<string?> SaveReplayAsync()
+    /// <summary>
+    /// A save has begun: the file it will become, and whether it's a recording. Raised before the file is written, so
+    /// the app can confirm at once (the footage is already in the buffer; writing it out takes a moment longer).
+    /// </summary>
+    public event Action<string, bool>? SaveStarted;
+
+    /// <param name="announce">False for internal saves (the audio sync check): no SaveStarted.</param>
+    public async Task<string?> SaveReplayAsync(bool announce = true)
     {
         await _op.WaitAsync();
         try
@@ -229,6 +236,7 @@ public sealed class CaptureEngine : IDisposable
             {
                 var game = ClipMeta.CleanGame(s.GameName(ForegroundApp.CurrentName()));
                 var output = OutputPath(game ?? "Clip", s);
+                if (announce) SaveStarted?.Invoke(output, false);
                 if (!await ConcatAsync(pick.Select(p => p.Path).ToList(), output, s)) return null;
                 var markers = await MarkersInAsync(output, pick[^1].Path);
                 new ClipMeta(ClipMeta.Clip, game) { Markers = markers }.Write(output);
@@ -279,6 +287,7 @@ public sealed class CaptureEngine : IDisposable
             {
                 var game = _recordGame ?? ClipMeta.CleanGame(s.GameName(ForegroundApp.CurrentName()));
                 var output = OutputPath(game != null ? game + " Recording" : "Recording", s);
+                SaveStarted?.Invoke(output, true);
                 if (await ConcatAsync(segs.Select(x => x.Path).ToList(), output, s))
                 {
                     result = output;
@@ -1164,13 +1173,24 @@ public sealed class CaptureEngine : IDisposable
 
     async Task<bool> ConcatAsync(List<string> files, string output, AppSettings s)
     {
+        // First try: the file's index written straight into space reserved at the front (one pass). If the guess was
+        // too small, the usual way (index moved to the front afterwards, a second pass over the whole file).
+        if (s.Container == "mp4" && await ConcatOnceAsync(files, output, s, reserveIndex: true)) return true;
         // The newest segment may still be being written; if it is unreadable, retry without it.
         if (await ConcatOnceAsync(files, output, s)) return true;
         if (files.Count > 1 && await ConcatOnceAsync(files.Take(files.Count - 1).ToList(), output, s)) return true;
         return false;
     }
 
-    async Task<bool> ConcatOnceAsync(List<string> files, string output, AppSettings s)
+    /// <summary>Generous room for an MP4's index: about 32 bytes per video frame and per audio frame of every track.</summary>
+    long IndexBytes(int pieces, AppSettings s)
+    {
+        double seconds = (pieces + 1) * SegmentSeconds;
+        double samples = seconds * (Math.Max(s.Fps, 30) + 48000.0 / 1024 * Math.Max(1, _trackNames.Length));
+        return 64 * 1024 + (long)(samples * 32);
+    }
+
+    async Task<bool> ConcatOnceAsync(List<string> files, string output, AppSettings s, bool reserveIndex = false)
     {
         var listFile = Path.Combine(AppSettings.LocalDataDir, $"concat_{Guid.NewGuid():N}.txt");
         try
@@ -1191,13 +1211,15 @@ public sealed class CaptureEngine : IDisposable
             }
             if (s.Container == "mp4")
             {
-                args.AddRange(new[] { "-movflags", "+faststart" });
+                // index at the front either way, so clips start playing at once when shared
+                if (reserveIndex) args.AddRange(new[] { "-moov_size", IndexBytes(files.Count, s).ToString() });
+                else args.AddRange(new[] { "-movflags", "+faststart" });
                 if (Encoder?.Def.Codec == "hevc") args.AddRange(new[] { "-tag:v", "hvc1" });
             }
             args.Add(output);
             var (code, err) = await Ffmpeg.RunAsync(args, TimeSpan.FromMinutes(30));
             if (code == 0 && File.Exists(output) && new FileInfo(output).Length > 0) return true;
-            AddLog("Save failed: " + err.Trim());
+            AddLog((reserveIndex ? "Save (one pass) fell back: " : "Save failed: ") + err.Trim());
             try { if (File.Exists(output)) File.Delete(output); } catch { }
             return false;
         }

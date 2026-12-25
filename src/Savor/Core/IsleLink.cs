@@ -61,7 +61,7 @@ public static class IsleLink
         try { _listener?.Stop(); } catch { }
     }
 
-    static bool Active => Connected && _enabled();
+    public static bool Active => Connected && _enabled();
 
     /// <summary>Isle's API port, from Isle's own settings file (47820 unless changed).</summary>
     static int IslePort()

@@ -83,6 +83,7 @@ public partial class MainWindow : Window
             if (!_settings.DirectCaptureOff.Contains(id)) { _settings.DirectCaptureOff.Add(id); _settings.Save(); }
         });
         _engine.FramesDropping += n => Dispatcher.BeginInvoke(() => OnFramesDropping(n));
+        _engine.SaveStarted += (path, rec) => Dispatcher.Invoke(() => OnSaveStarted(path, rec));
         _engine.GpuRunaway += what => Dispatcher.BeginInvoke(() =>
         {
             SelfLog("GPU guard: " + what);
@@ -291,9 +292,9 @@ public partial class MainWindow : Window
             var path = await _engine.SaveReplayAsync();
             SelfLog("save clip result: " + (path ?? "null"));
             if (path != null) OnSaved(path, recording: false);
-            else Notify("Couldn't save clip", "Give the buffer a moment to fill up, then try again.", error: true);
+            else { FinishEarlySave(null); Notify("Couldn't save clip", "Give the buffer a moment to fill up, then try again.", error: true); }
         }
-        catch (Exception ex) { Notify("Couldn't save clip", ex.Message, error: true); }
+        catch (Exception ex) { FinishEarlySave(null); Notify("Couldn't save clip", ex.Message, error: true); }
         finally
         {
             _busy = false;
@@ -312,7 +313,7 @@ public partial class MainWindow : Window
                 RecordButton.IsEnabled = false;
                 var path = await _engine.StopRecordingAsync();
                 if (path != null) OnSaved(path, recording: true);
-                else Notify("Recording failed", "Nothing could be written. Check Settings → Output.", error: true);
+                else { FinishEarlySave(null); Notify("Recording failed", "Nothing could be written. Check Settings → Output.", error: true); }
                 if (_captureDirty) await ApplyCaptureChangesAsync();
             }
             else
@@ -335,8 +336,48 @@ public partial class MainWindow : Window
         }
     }
 
+    // ----- instant save confirmation -----
+    // The chime and "Clip saved" come the moment a save starts (the footage is already in the buffer); writing the file
+    // finishes a moment later. Edit / click on the notification wait for it if it isn't done yet.
+    string? _earlyPath;
+    TaskCompletionSource<string?>? _earlyDone;
+
+    void OnSaveStarted(string path, bool recording)
+    {
+        _earlyPath = null;
+        if (IsleLink.Active) return; // Isle shows its own card, with a thumbnail, once the file exists
+        _earlyPath = path;
+        _earlyDone = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (_settings.PlaySaveSound) Chime.Play(_settings.SaveSoundVolume);
+        if (_settings.ShowNotifications)
+            ToastWindow.Notify(recording ? "Recording saved" : "Clip saved", Path.GetFileName(path),
+                onClick: () => WhenWritten(path, Reveal), actionText: "Edit", action: () => WhenWritten(path, EditFromToast), skipIsle: true);
+    }
+
+    /// <summary>Runs an action on the saved file now, or as soon as it has been written.</summary>
+    void WhenWritten(string path, Action<string> act)
+    {
+        var done = _earlyDone;
+        if (done == null || done.Task.IsCompleted) { if (File.Exists(path)) act(path); return; }
+        _ = done.Task.ContinueWith(t => { if (t.Result == path) Dispatcher.BeginInvoke(() => act(path)); });
+    }
+
+    void FinishEarlySave(string? path)
+    {
+        _earlyDone?.TrySetResult(path);
+        _earlyPath = null;
+    }
+
     void OnSaved(string path, bool recording)
     {
+        bool confirmed = _earlyPath == path; // chime and notification already given when the save started
+        FinishEarlySave(path);
+        if (confirmed)
+        {
+            ReloadClips();
+            _ = EnforceStorageAsync(path);
+            return;
+        }
         if (_settings.PlaySaveSound) Chime.Play(_settings.SaveSoundVolume);
         ReloadClips();
         if (_settings.ShowNotifications &&
@@ -3268,7 +3309,7 @@ public partial class MainWindow : Window
 
             SyncCheckText.Text = "Measuring…";
             await Task.Delay(2500); // let the last beeps and frames reach the buffer
-            clip = await _engine.SaveReplayAsync();
+            clip = await _engine.SaveReplayAsync(announce: false);
             if (clip == null) { SyncCheckText.Text = "Couldn't save the test recording. Try again."; return SyncCheckText.Text; }
             var r = await SyncCheck.AnalyzeAsync(clip, lastSeconds: 11);
             SelfLog("sync check: " + r.Detail);
