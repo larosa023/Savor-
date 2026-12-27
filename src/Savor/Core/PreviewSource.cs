@@ -7,9 +7,10 @@ using System.Threading;
 namespace Savor.Core;
 
 /// <summary>
-/// Live preview of a display. Runs a separate ffmpeg that captures at 30 fps, downscales on the GPU
-/// (scale_d3d11) and streams raw BGRA frames to stdout. It only runs while the Savor window is open and in
-/// use (it pauses a few seconds after you switch to another window), so it costs nothing while you're in a game.
+/// Live preview of a display. Runs a separate ffmpeg that captures at the recording's frame rate (up to 60),
+/// downscales on the GPU (scale_d3d11) and streams small raw BGRA frames to stdout. It only runs while the Savor
+/// window can actually be seen (it pauses when a game or another full-size window covers it), so it costs nothing
+/// while you're in a game.
 /// </summary>
 public sealed class PreviewSource : IDisposable
 {
@@ -42,10 +43,13 @@ public sealed class PreviewSource : IDisposable
         return (w, h);
     }
 
-    public static string MakeKey(DisplayInfo d, EncoderChoice enc, bool cursor, int w, int h) =>
-        $"{d.OutputIndex}|{d.Width}x{d.Height}|{enc.Pipeline == CapturePipeline.Gdi}|{cursor}|{w}x{h}";
+    public static string MakeKey(DisplayInfo d, EncoderChoice enc, bool cursor, int w, int h, int fps) =>
+        $"{d.OutputIndex}|{d.Width}x{d.Height}|{enc.Pipeline == CapturePipeline.Gdi}|{cursor}|{w}x{h}|{fps}";
 
-    public void Start(DisplayInfo d, EncoderChoice enc, bool cursor, int width, int height, bool gpuScale)
+    /// <summary>The preview runs as smoothly as the recording, but never above 60 (the box is small).</summary>
+    public static int RateFor(int recordFps) => Math.Clamp(recordFps, 24, 60);
+
+    public void Start(DisplayInfo d, EncoderChoice enc, bool cursor, int width, int height, bool gpuScale, int fps)
     {
         Stop();
         if (Ffmpeg.Path == null) return;
@@ -53,7 +57,7 @@ public sealed class PreviewSource : IDisposable
         bool gdi = enc.Pipeline == CapturePipeline.Gdi;
         Width = width;
         Height = height;
-        Fps = 30; // plenty for a small preview, and half the work of 60
+        Fps = RateFor(fps);
         GpuScale = gpuScale && !gdi;
         int frameBytes = Width * Height * 4;
         lock (_lock)
@@ -91,7 +95,7 @@ public sealed class PreviewSource : IDisposable
         p.BeginErrorReadLine();
         _proc = p;
         StartedUtc = DateTime.UtcNow;
-        Key = MakeKey(d, enc, cursor, Width, Height);
+        Key = MakeKey(d, enc, cursor, Width, Height, Fps);
 
         var stream = p.StandardOutput.BaseStream;
         _reader = new Thread(() => ReadLoop(stream, frameBytes)) { IsBackground = true, Name = "Savor preview" };

@@ -827,14 +827,55 @@ public partial class MainWindow : Window
     }
 
     DateTime _deactivatedUtc = DateTime.MinValue;
+    DateTime _coverCheckedUtc;
+    bool _covered;
+
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+    [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")]
+    static extern int DwmGetRect(IntPtr hWnd, int attr, out RECT rect, int size);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left, Top, Right, Bottom; }
+
+    static RECT BoundsOf(IntPtr h)
+    {
+        // the visible frame (without the invisible resize borders); falls back to the plain window rect
+        if (DwmGetRect(h, 9 /* DWMWA_EXTENDED_FRAME_BOUNDS */, out var r, Marshal.SizeOf<RECT>()) == 0) return r;
+        GetWindowRect(h, out r);
+        return r;
+    }
+
+    /// <summary>
+    /// True when the active window (from another app) sits over all of Savor's window: a fullscreen game, a
+    /// maximised browser. Checked at most twice a second; a few Win32 calls, nothing more.
+    /// </summary>
+    bool CoveredByForeground()
+    {
+        if ((DateTime.UtcNow - _coverCheckedUtc).TotalMilliseconds < 500) return _covered;
+        _coverCheckedUtc = DateTime.UtcNow;
+        try
+        {
+            var fg = GetForegroundWindow();
+            var me = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            if (fg == IntPtr.Zero || fg == me) return _covered = false;
+            GetWindowThreadProcessId(fg, out var pid);
+            if (pid == (uint)Environment.ProcessId) return _covered = false; // the editor or a notification
+            var a = BoundsOf(fg);
+            var b = BoundsOf(me);
+            const int slack = 8;
+            return _covered = a.Left <= b.Left + slack && a.Top <= b.Top + slack && a.Right >= b.Right - slack && a.Bottom >= b.Bottom - slack;
+        }
+        catch { return _covered = false; }
+    }
     bool _previewResuming; // coming back from a background pause: keep showing the last frame until new ones arrive
 
     void UpdatePreview(bool shown)
     {
         var d = _engine.Display;
         var enc = _engine.Encoder;
-        // Savor in the background (another window active for a few seconds): pause, keeping the last frame
-        bool background = !IsActive && DateTime.UtcNow - _deactivatedUtc > TimeSpan.FromSeconds(4);
+        // Savor covered (a game or another full-size window on top of it for a couple of seconds): pause, keeping the
+        // last frame. Merely clicking another window while Savor is still in view keeps the preview live.
+        bool background = !IsActive && DateTime.UtcNow - _deactivatedUtc > TimeSpan.FromSeconds(2) && CoveredByForeground();
         _previewWanted = shown && !background && _settings.ShowPreview && StudioPage.Visibility == Visibility.Visible
                          && d != null && enc != null && Ffmpeg.Path != null;
         if (_previewWanted) _previewIdle = false;
@@ -874,12 +915,13 @@ public partial class MainWindow : Window
         var dpi = VisualTreeHelper.GetDpi(PreviewFrame);
         var (w, h) = PreviewSource.FitSize(d!, PreviewFrame.ActualWidth * dpi.DpiScaleX, PreviewFrame.ActualHeight * dpi.DpiScaleY);
         bool sizeChanged = _preview.IsRunning && (Math.Abs(w - _preview.Width) > _preview.Width * 0.2);
-        var key = PreviewSource.MakeKey(d!, enc!, _settings.CaptureCursor, sizeChanged ? w : _preview.Width, sizeChanged ? h : _preview.Height);
+        int previewFps = PreviewSource.RateFor(_settings.Fps);
+        var key = PreviewSource.MakeKey(d!, enc!, _settings.CaptureCursor, sizeChanged ? w : _preview.Width, sizeChanged ? h : _preview.Height, previewFps);
 
         if ((!_preview.IsRunning || _preview.Key != key) && (DateTime.UtcNow - _lastPreviewStart).TotalSeconds > 1.5)
         {
             _lastPreviewStart = DateTime.UtcNow;
-            _preview.Start(d!, enc!, _settings.CaptureCursor, w, h, gpuScale: !_previewGpuFailed);
+            _preview.Start(d!, enc!, _settings.CaptureCursor, w, h, gpuScale: !_previewGpuFailed, fps: previewFps);
             bool keep = _previewResuming && _previewHasFrame && _previewBitmap is { } old && old.PixelWidth == w && old.PixelHeight == h;
             _previewResuming = false;
             if (!keep)

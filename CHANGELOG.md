@@ -1,5 +1,9 @@
 # What's new in Savor
 
+## 0.9.29 · Dec 27, 2026
+- Smoother live preview: it now runs at your recording's frame rate (60 fps by default) instead of 30.
+- No more preview freezes while Savor is in view: it used to pause a few seconds after you clicked any other window. Now it only pauses when a game or another full-size window actually covers Savor, so it still costs nothing while you play. Your recordings were never affected; only the preview was.
+
 ## 0.9.28 · Dec 25, 2026
 - More animations, round two. Each plays once when it happens and stops; the two that repeat (the recording dot and the live dot) pause whenever Savor's window is hidden or minimised, so nothing runs while you're in a game.
   - Saved with the hotkey: the notification shows your shortcut pressing in, then the badge lands like a stamp.
