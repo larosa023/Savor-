@@ -1,5 +1,9 @@
 # What's new in Savor
 
+## 0.9.30 · Dec 30, 2026
+- Smoother clip playback with Savor full screen. Savor's background capture runs at top GPU priority so your game clips stay smooth, and that could crowd out the editor's video, which takes a lot more drawing at full size. Now the capture steps down to normal priority while a clip is playing in the editor and goes back up as soon as you pause or close it. Capture keeps running the whole time.
+- Diagnostics now show how Windows is drawing Savor's window (GPU or software), to help track down any lag that's left.
+
 ## 0.9.29 · Dec 27, 2026
 - Smoother live preview: it now runs at your recording's frame rate (60 fps by default) instead of 30.
 - No more preview freezes while Savor is in view: it used to pause a few seconds after you clicked any other window. Now it only pauses when a game or another full-size window actually covers Savor, so it still costs nothing while you play. Your recordings were never affected; only the preview was.

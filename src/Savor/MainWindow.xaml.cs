@@ -1401,7 +1401,7 @@ public partial class MainWindow : Window
         }
         if (EditorPage.Visibility == Visibility.Visible)
         {
-            if (_editor != null) { _editor.Close(); EditorPage.Children.Clear(); _editor = null; }
+            if (_editor != null) { _editor.Close(); EditorPage.Children.Clear(); _editor = null; _engine.YieldGpu(false); }
             EditorPage.Visibility = Visibility.Collapsed;
             target.Visibility = Visibility.Collapsed; // let SwitchPage animate it in
         }
@@ -2820,6 +2820,7 @@ public partial class MainWindow : Window
         {
             _editor = new ClipEditor();
             _editor.CloseRequested += CloseEditor;
+            _editor.PlayingChanged += playing => _engine.YieldGpu(playing);
             _editor.Exported += _ => ReloadClips();
             _editor.Renamed += _ => ReloadClips();
             EditorPage.Children.Add(_editor);
@@ -2842,6 +2843,7 @@ public partial class MainWindow : Window
             _editor.Close();
             EditorPage.Children.Clear();   // drop the whole editor so its video memory goes too
             _editor = null;
+            _engine.YieldGpu(false);
         }
         SwitchPage(CapturesPage, EditorPage);
         _mainPage = CapturesPage;
@@ -3690,7 +3692,14 @@ public partial class MainWindow : Window
              (_engine.TrackNames.Count > 0 ? $" · tracks now: {string.Join(", ", _engine.TrackNames)}" : ""));
         Line($"Dropped frames: {_engine.RecentFreezes} short freeze(s) in the last 30 s (warning at {CaptureEngine.FreezeWarnThreshold}, warnings {(_settings.WarnDroppedFrames ? "on" : "off")})");
         Line($"Capture GPU use (last 30 s): {_engine.GpuUse} ({(_settings.GpuGuard ? $"guard restarts at {CaptureEngine.GpuRunawayPercent:0}%" : "guard off")})");
-        Line($"Capture GPU priority: {_engine.GpuPriority}{(_engine.GpuPriority == "high" ? " (run Savor as administrator for realtime)" : "")}");
+        Line($"Capture GPU priority: {_engine.GpuPriority}{(_engine.GpuPriority == "high" ? " (run Savor as administrator for realtime)" : "")}{(_engine.GpuYielding ? ", eased to normal while a clip plays" : "")}");
+        {
+            // how Windows draws Savor's own window: tier 2 = full GPU, 1 = partial, 0 = software (slow for big video)
+            int tier = RenderCapability.Tier >> 16;
+            var src = PresentationSource.FromVisual(this) as System.Windows.Interop.HwndSource;
+            bool soft = src?.CompositionTarget?.RenderMode == System.Windows.Interop.RenderMode.SoftwareOnly;
+            Line($"Window drawing: {(soft ? "software (forced)" : tier switch { 2 => "GPU", 1 => "partly GPU", _ => "software" })} (tier {tier})");
+        }
         Line($"Replay buffer: {(_engine.BufferActive ? "on" : "off")} ({_settings.ReplaySeconds} s) · recording {(_engine.Recording ? "yes" : "no")} · " +
              $"capture running {(_engine.IsRunning ? "yes" : "no")}");
         try
@@ -3745,7 +3754,7 @@ public partial class MainWindow : Window
         ApplyNote.Visibility = _engine.Recording && _captureDirty ? Visibility.Visible : Visibility.Collapsed;
         if (EditorPage.Visibility == Visibility.Visible)
         {
-            if (_editor != null) { _editor.Close(); EditorPage.Children.Clear(); _editor = null; }
+            if (_editor != null) { _editor.Close(); EditorPage.Children.Clear(); _editor = null; _engine.YieldGpu(false); }
             EditorPage.Visibility = Visibility.Collapsed;
             CapturesPage.Visibility = Visibility.Visible;
             _mainPage = CapturesPage;

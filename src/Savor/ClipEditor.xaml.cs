@@ -480,7 +480,14 @@ public partial class ClipEditor : UserControl
 
     public void PauseIfPlaying() { if (_playing) Pause(); }
 
-    void UpdatePlayIcon() => PlayIcon.Text = _playing ? "\uF8AE" : "\uF5B0";
+    /// <summary>Raised when playback starts or stops (Savor eases off the capture's GPU priority while you watch).</summary>
+    public event Action<bool>? PlayingChanged;
+
+    void UpdatePlayIcon()
+    {
+        PlayIcon.Text = _playing ? "\uF8AE" : "\uF5B0";
+        PlayingChanged?.Invoke(_playing);
+    }
 
     /// <summary>Moves the playhead now; the actual (expensive) video seek is rate-limited.</summary>
     void Seek(TimeSpan t)

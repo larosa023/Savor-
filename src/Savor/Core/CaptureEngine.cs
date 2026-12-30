@@ -446,6 +446,7 @@ public sealed class CaptureEngine : IDisposable
         // Windows only accepts a GPU priority once the process has opened the GPU (the screen capture does that
         // a moment after start), so try a few times.
         var gpuProc = cap ?? p;
+        _gpuProc = gpuProc;
         GpuPriority = "pending";
         _ = Task.Run(async () =>
         {
@@ -455,7 +456,11 @@ public sealed class CaptureEngine : IDisposable
                 if (gpuProc.HasExited || !ReferenceEquals(_proc, p)) return;
                 var r = RaiseGpuPriority(gpuProc);
                 GpuPriority = r;
-                if (!r.StartsWith("normal")) break;
+                if (!r.StartsWith("normal"))
+                {
+                    if (_gpuYield) ApplyGpuYield(); // a clip is playing in the editor right now
+                    break;
+                }
             }
             AddLog($"Capture GPU priority: {GpuPriority}");
             if (!ReferenceEquals(_proc, p)) return;
@@ -532,6 +537,36 @@ public sealed class CaptureEngine : IDisposable
 
     /// <summary>GPU scheduling priority the capture engine got: "realtime", "high" or "normal".</summary>
     public string GpuPriority { get; private set; } = "normal";
+
+    Process? _gpuProc;
+    volatile bool _gpuYield;
+
+    /// <summary>
+    /// While a clip plays in Savor's editor, the capture steps down to normal GPU priority so it can't push the player's
+    /// drawing aside (full-screen video is a lot of drawing); it goes back to its raised priority as soon as playback
+    /// stops. Capture keeps running either way.
+    /// </summary>
+    public void YieldGpu(bool yield)
+    {
+        if (_gpuYield == yield) return;
+        _gpuYield = yield;
+        ApplyGpuYield();
+    }
+
+    void ApplyGpuYield()
+    {
+        var p = _gpuProc;
+        if (p == null || GpuPriority is not ("realtime" or "high")) return;
+        try
+        {
+            if (p.HasExited) return;
+            int cls = _gpuYield ? 2 /* NORMAL */ : GpuPriority == "realtime" ? 5 : 4;
+            D3DKMTSetProcessSchedulingPriorityClass(p.Handle, cls);
+        }
+        catch { }
+    }
+
+    public bool GpuYielding => _gpuYield;
 
     static string RaiseGpuPriority(Process p)
     {
